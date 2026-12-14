@@ -1,9 +1,17 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
+
+// `npm run preview` serves the same security headers as production (vercel.json).
+const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
+const prodHeaders: Record<string, string> = Object.fromEntries(
+  vercel.headers[0].headers.map((h: { key: string; value: string }) => [h.key, h.value]),
+);
 
 export default defineConfig({
   base: './',
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
+  preview: { headers: prodHeaders },
   worker: { format: 'es' },
   plugins: [
     VitePWA({

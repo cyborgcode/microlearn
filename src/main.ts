@@ -22,6 +22,7 @@ document.getElementById('app')!.append(view, tabbar);
 
 let cleanup: Cleanup | null = null;
 let seq = 0;
+let lastHash = location.hash;
 
 async function route(): Promise<void> {
   const my = ++seq;
@@ -30,7 +31,9 @@ async function route(): Promise<void> {
   const params = new URLSearchParams(query);
   cleanup?.();
   cleanup = null;
-  document.querySelectorAll('.backdrop').forEach((b) => b.remove());
+  // Close open sheets when navigating to another screen (not on a same-screen refresh).
+  if (location.hash !== lastHash) document.querySelectorAll('.backdrop').forEach((b) => b.remove());
+  lastHash = location.hash;
 
   const root = h('div', { class: 'view-root' });
   view.replaceChildren(root);

@@ -29,7 +29,19 @@ npm run build      # typecheck + production build in dist/
 npm run preview    # serve the production build (service worker enabled)
 ```
 
-Deploy the `dist/` folder to any static host (GitHub Pages, Netlify, Cloudflare Pages…). It needs HTTPS to install as an app.
+## Deploy on Vercel
+
+1. In Vercel, choose **Add New → Project** and import this GitHub repository.
+2. Leave the settings as detected. `vercel.json` already sets the framework (Vite), `npm ci`, `npm run build` and the `dist` output folder.
+3. Deploy. Every push to the production branch redeploys, and other branches get preview URLs.
+
+`vercel.json` also sets:
+- **Caching:** hashed `assets/` files are cached for a year. `sw.js`, `index.html` and the manifest are always revalidated, so installed apps pick up new versions (the service worker updates itself).
+- **Security headers:** a strict Content-Security-Policy (the app only loads its own files and makes no outside requests), `nosniff`, `no-referrer` and a Permissions-Policy.
+
+`npm run preview` serves the same security headers, so you can test them locally before deploying.
+
+Routing uses `#/…` URLs, so no rewrite rules are needed. On a phone, open the Vercel URL and use **Add to Home Screen** (or the **Install app** button under **You**) to install it.
 
 ## Project layout
 
