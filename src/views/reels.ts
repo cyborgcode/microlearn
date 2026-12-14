@@ -51,7 +51,8 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
   const reviewOnly = params.get('review') === '1';
   const start = params.get('start');
 
-  let pool = visible;
+  // Cards Gemini rated as meaningless on their own stay out of the feed (still in the book).
+  let pool = visible.filter((i) => !i.ai || i.ai.score > 1);
   if (stash) {
     const ids = new Set((await db.savesOfStash(stash)).map((s) => s.ideaId));
     pool = pool.filter((i) => ids.has(i.id));
@@ -168,7 +169,7 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
         h('h2', { class: 'slide-title' }, idea.title),
         ideaConcepts(idea),
         ideaContext(idea),
-        h('p', { class: `slide-text kind-${idea.kind}` }, idea.text),
+        h('p', { class: `slide-text kind-${idea.kind}${idea.gist ? ' excerpt' : ''}` }, idea.text),
         ideaTakeaway(idea),
         h('button', { class: 'slide-src', onclick: () => openReader(idea, ctx) }, icon('book'), h('span', {}, bookTitle(idea.bookId)), h('u', {}, 'Read')),
         next ? h('div', { class: 'reel-next', 'aria-hidden': 'true' }, summary ? `Start: part 1 of ${part.n} ↓` : `Next: part ${part.k + 1} of ${part.n} ↓`) : null,

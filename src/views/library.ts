@@ -1,3 +1,4 @@
+import { runAi } from '../ai';
 import * as db from '../db';
 import { ACCEPT, formatOf, importFile } from '../importer';
 import type { Idea } from '../types';
@@ -46,7 +47,10 @@ export async function importMany(files: File[]): Promise<number> {
       row.classList.add('err');
     }
   }
-  if (ok) toast(`${plural(ok, 'book')} added`);
+  if (ok) {
+    toast(`${plural(ok, 'book')} added`);
+    void runAi(); // smarter cards, if a Gemini key is set
+  }
   if (!closed && list.querySelector('.err') === null) setTimeout(close, 900);
   return ok;
 }

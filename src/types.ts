@@ -65,6 +65,18 @@ export interface Idea extends IdeaDraft {
   custom?: boolean;
   hidden?: boolean;
   topic?: string;
+  /** Plain-language explanation written by Gemini (smarter cards). */
+  gist?: string;
+  /** Set once Gemini has rewritten this card; keeps the extractor's originals. */
+  ai?: {
+    v: number;
+    /** Usefulness 1–5 as rated by Gemini; drives the Reed ranking. */
+    score: number;
+    origTitle: string;
+    origText?: string;
+    origTakeaway?: string;
+    origTakeawayKind?: 'try' | 'why';
+  };
 }
 
 export interface Stash {

@@ -37,6 +37,8 @@ const KIND_BOX: Record<string, string> = { idea: 'Key idea', quote: 'Quote', lis
 
 /** The setup sentence and the "Try this" / "Why it matters" line that frame a card. */
 export function ideaContext(idea: Idea): HTMLElement | null {
+  // Gemini's gist already explains the setup.
+  if (idea.gist) return h('p', { class: 'idea-gist' }, idea.gist);
   return idea.context ? h('p', { class: 'idea-ctx' }, idea.context) : null;
 }
 export function ideaTakeaway(idea: Idea): HTMLElement | null {

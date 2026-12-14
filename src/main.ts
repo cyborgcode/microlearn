@@ -11,6 +11,7 @@ import { renderExplore } from './views/explore';
 import { renderReels } from './views/reels';
 import { maintainStreak } from './rewards';
 import { upgradeLibrary } from './importer';
+import { runAi } from './ai';
 import { closeReader } from './card';
 import { importMany, renderBook, renderLibrary } from './views/library';
 import { renderStash, renderStashes } from './views/stashes';
@@ -89,7 +90,10 @@ window.addEventListener('hashchange', route);
 upgradeLibrary()
   .catch((e) => console.warn('upgrade', e))
   .then(() => maintainStreak())
-  .finally(route);
+  .finally(() => {
+    route();
+    void runAi(); // smarter cards, if a Gemini key is set
+  });
 
 // Opening .epub/.pdf files with the installed app (File Handling API).
 const lq = (window as any).launchQueue;

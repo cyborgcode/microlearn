@@ -1,3 +1,4 @@
+import { aiStatus, connectAi, disconnectAi, getAi, runAi } from '../ai';
 import * as db from '../db';
 import { GALLERY_KEYS, illustration, sceneName, type Rare, type Scene } from '../art';
 import { TOPICS } from '../topics';
@@ -58,6 +59,63 @@ function radar(values: number[]): SVGSVGElement {
   return wrap.firstElementChild as SVGSVGElement;
 }
 
+/** Settings block for smarter cards with the reader's own Gemini key. */
+function aiSection(): HTMLElement {
+  const box = h('div', { class: 'ai-set' });
+  const render = async () => {
+    const cfg = await getAi();
+    const st = aiStatus();
+    box.replaceChildren(
+      h('h3', {}, '✨ Smarter cards with Gemini'),
+      h(
+        'p',
+        { class: 'muted small' },
+        'Gemini reads each chapter and gives every card a clear headline, a plain-language explanation and a takeaway, and keeps meaningless chunks out of Reed. ',
+        h('b', {}, 'Chapter text is sent to Google’s Gemini API'),
+        ' using your own key, which is stored only in this browser and is not included in backups.',
+      ),
+    );
+    if (!cfg) {
+      const input = h('input', { type: 'password', placeholder: 'Paste your Gemini API key', autocomplete: 'off', spellcheck: 'false', class: 'ai-key' }) as HTMLInputElement;
+      const btn = h('button', { class: 'pillbtn solid' }, 'Connect') as HTMLButtonElement;
+      btn.onclick = async () => {
+        btn.disabled = true;
+        btn.textContent = 'Checking…';
+        try {
+          const c = await connectAi(input.value);
+          toast(`Connected · ${c.model}`);
+          void runAi();
+          await render();
+        } catch (e) {
+          toast((e as Error).message, 4000);
+          btn.disabled = false;
+          btn.textContent = 'Connect';
+        }
+      };
+      box.append(h('div', { class: 'row' }, input, btn), h('p', { class: 'muted small' }, 'Get a free key at aistudio.google.com → Get API key.'));
+      return;
+    }
+    const line = cfg.error
+      ? `⚠️ ${cfg.error}`
+      : st.running
+        ? `Rewriting cards… ${st.done}/${st.total} chapters`
+        : `Connected · ${cfg.model ?? 'Gemini'} · ${st.total && st.done >= st.total ? 'all cards upgraded' : 'cards upgrade in the background'}`;
+    box.append(
+      h('p', { class: `small${cfg.error ? ' danger-text' : ''}` }, line),
+      h(
+        'div',
+        { class: 'row wrap' },
+        h('button', { class: 'pillbtn', onclick: () => { void runAi(); toast('Checking for cards to upgrade'); } }, 'Upgrade now'),
+        h('button', { class: 'pillbtn danger', onclick: async () => { await disconnectAi(); toast('Key removed'); await render(); } }, 'Remove key'),
+      ),
+    );
+  };
+  const onProgress = () => (box.isConnected ? render() : window.removeEventListener('ai-progress', onProgress));
+  window.addEventListener('ai-progress', onProgress);
+  void render();
+  return box;
+}
+
 function openSettings(settings: Settings, rerender: () => void): void {
   const save = async (patch: Partial<Settings>) => {
     Object.assign(settings, patch);
@@ -107,8 +165,9 @@ function openSettings(settings: Settings, rerender: () => void): void {
       h('label', { class: 'set' }, h('span', {}, 'Daily goal'), goal),
       h('label', { class: 'set' }, h('span', {}, 'Card text size'), size),
       h('label', { class: 'set' }, h('span', {}, 'Ideas per chapter', h('small', { class: 'muted block' }, 'For books you add next')), density),
+      aiSection(),
       h('h3', {}, 'Your data'),
-      h('p', { class: 'muted small' }, '🔒 Books, ideas and stashes are stored only in this browser. Nothing is uploaded.'),
+      h('p', { class: 'muted small' }, '🔒 Books, ideas and stashes are stored only in this browser. Without a Gemini key, nothing is uploaded.'),
       storage,
       h(
         'div',

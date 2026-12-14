@@ -44,8 +44,8 @@ const WPM = 230;
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 /** Time a reel needs: reading speed plus a moment to take in the picture. */
-export function expectedMs(idea: Pick<Idea, 'title' | 'text'> & Partial<Pick<Idea, 'context' | 'takeaway'>>): number {
-  const ms = ((words(idea.title) + words(idea.text) + words(idea.context ?? '') + words(idea.takeaway ?? '')) / WPM) * 60_000 + 1200;
+export function expectedMs(idea: Pick<Idea, 'title' | 'text'> & Partial<Pick<Idea, 'context' | 'takeaway' | 'gist'>>): number {
+  const ms = ((words(idea.title) + words(idea.text) + words(idea.gist ?? (idea.context ?? '')) + words(idea.takeaway ?? '')) / WPM) * 60_000 + 1200;
   return Math.round(Math.min(45_000, Math.max(3000, ms)));
 }
 
@@ -149,7 +149,9 @@ export function scoreIdea(idea: Idea, c: PickCtx): { score: number; review: bool
   const feats = features(idea, tp);
   const p = c.progress.get(idea.id);
   const aff = affinity(c.taste, feats);
-  let s = 0.55 * idea.score + 1.2 * aff + uncertainty(c.taste, feats) * rnd() * 0.7;
+  // Gemini's usefulness rating (1–5), when there is one, replaces the extractor's score.
+  const quality = idea.ai ? (idea.ai.score - 1) / 4 : idea.score;
+  let s = 0.55 * quality + 1.2 * aff + uncertainty(c.taste, feats) * rnd() * 0.7;
 
   let review = false;
   if (!p || p.seenCount === 0) s += 0.6;

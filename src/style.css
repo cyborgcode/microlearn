@@ -574,3 +574,13 @@ body.reels .slide-rail { bottom: calc(var(--tabbar) + var(--dock-b) + 26px); }
 .reel .slide-text.kind-summary { line-height: 1.5; font-size: 1.22em; }
 .reel .slide-text.kind-summary + .idea-take { margin-top: 0.6em; }
 .keybox .idea-take { font-size: 0.95rem; }
+
+/* ---------- smarter cards (Gemini) ---------- */
+.idea-gist { margin: 0 0 0.7em; font-size: 1.05em; line-height: 1.5; color: #f3ede2; font-weight: 600; }
+.excerpt { font-style: italic; color: #cfc9be; padding-left: 0.75em; border-left: 3px solid rgba(255, 255, 255, 0.25); }
+.excerpt::before { content: 'From the book · '; font-style: normal; font-weight: 700; font-size: 0.72em; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.75; }
+.reel .idea-gist { font-size: 1.3em; line-height: 1.45; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55); }
+.reel .slide-text.excerpt { font-size: 1.08em; line-height: 1.5; }
+.ai-set .row { display: flex; gap: 8px; align-items: center; }
+.ai-key { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; }
+.danger-text { color: #ff9a8a; }

@@ -39,7 +39,13 @@ export async function upgradeLibrary(): Promise<number> {
     }
     const old = await ideasOfBook(book.id);
     const oldById = new Map(old.map((i) => [i.id, i]));
-    const fresh = ideasFrom(drafts, book.id, chapters).map((i) => (oldById.get(i.id)?.hidden ? { ...i, hidden: true } : i));
+    const fresh = ideasFrom(drafts, book.id, chapters).map((i) => {
+      const o = oldById.get(i.id);
+      let n = o?.hidden ? { ...i, hidden: true } : i;
+      // Same passage: keep Gemini's rewrite.
+      if (o?.ai && o.text === (o.ai.origText ?? i.text) && i.kind !== 'summary') n = { ...n, title: o.title, gist: o.gist, takeaway: o.takeaway, takeawayKind: o.takeawayKind, ai: o.ai };
+      return n;
+    });
     const freshIds = new Set(fresh.map((i) => i.id));
     const remove = old.filter((i) => !i.custom && !freshIds.has(i.id) && !saved.has(i.id)).map((i) => i.id);
     const kept = old.filter((i) => !freshIds.has(i.id) && !remove.includes(i.id)).length;
