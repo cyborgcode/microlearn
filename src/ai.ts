@@ -21,7 +21,7 @@ export const AI_VERSION = 1;
 const FALLBACK_MODEL = 'gemini-2.5-flash';
 const FALLBACK_LITE = 'gemini-2.5-flash-lite';
 const GAP_MS = 6500; // ~9 requests a minute, inside Flash's free-tier limit
-const MAX_CHARS = 90_000; // chapter text sent per request
+const MAX_CHARS = 60_000; // chapter text sent per request
 
 export interface AiConfig {
   key: string;
@@ -34,6 +34,8 @@ export interface AiConfig {
 
 export interface AiStatus {
   running: boolean;
+  /** What it is doing right now, e.g. waiting out a rate limit. */
+  note?: string;
   /** True once this run switched to Flash-Lite because Flash hit a limit. */
   lite?: boolean;
   done: number;
@@ -58,32 +60,50 @@ const emit = (patch: Partial<AiStatus>) => {
 class ApiError extends Error {
   code: number;
   retryMs: number;
-  constructor(message: string, code: number, retryMs = 0) {
+  /** A per-day quota (not per-minute): waiting a few seconds won't help. */
+  daily: boolean;
+  constructor(message: string, code: number, retryMs = 0, daily = false) {
     super(message);
     this.code = code;
     this.retryMs = retryMs;
+    this.daily = daily;
   }
 }
 
+const TIMEOUT_MS = 90_000;
+
 async function call(key: string, path: string, body?: unknown): Promise<any> {
-  const res = await fetch(`${API}/${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'x-goog-api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-    referrerPolicy: 'no-referrer',
-  });
-  if (res.ok) return res.json();
+  // Never wait forever on one request (a phone switching networks can leave it hanging).
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${API}/${path}`, {
+      method: body ? 'POST' : 'GET',
+      signal: ctrl.signal,
+      headers: { 'x-goog-api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      referrerPolicy: 'no-referrer',
+    });
+    if (res.ok) return await res.json();
+  } catch (e) {
+    throw new ApiError((e as Error).name === 'AbortError' ? 'Gemini took too long to answer' : 'Network error, retrying', 0);
+  } finally {
+    clearTimeout(timer);
+  }
   let msg = `Gemini error ${res.status}`;
   let retryMs = 0;
+  let daily = false;
   try {
     const j = await res.json();
     msg = j?.error?.message ?? msg;
+    daily = /per ?day|PerDay|daily/i.test(JSON.stringify(j?.error ?? ''));
     const retry = j?.error?.details?.find((d: any) => d.retryDelay)?.retryDelay as string | undefined;
     if (retry) retryMs = parseFloat(retry) * 1000;
   } catch {
     /* not JSON */
   }
-  throw new ApiError(msg, res.status, retryMs);
+  throw new ApiError(msg, res.status, retryMs, daily);
 }
 
 type ModelInfo = { name: string; supportedGenerationMethods?: string[] };
@@ -282,28 +302,43 @@ async function work(): Promise<void> {
     };
     let reply: AiReply | null = null;
     for (let attempt = 0; attempt < 4 && !reply; attempt++) {
+      emit({ note: `Chapter ${done + 1}: waiting for ${model}…` });
       try {
-        const res = await call(cfg.key, `models/${model}:generateContent`, body);
+        const res = await call(cfg.key, `models/${model}:generateContent`, {
+          ...body,
+          // 2.5 models "think" before answering by default; not needed here and much slower.
+          generationConfig: { ...body.generationConfig, ...(/^gemini-2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+        });
         const text = res?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('') ?? '';
+        if (!text) throw new ApiError(`Empty answer (${res?.candidates?.[0]?.finishReason ?? res?.promptFeedback?.blockReason ?? 'unknown'})`, 0);
         reply = JSON.parse(text) as AiReply;
       } catch (e) {
-        if (e instanceof ApiError && e.code === 429) {
+        const err = e instanceof ApiError ? e : new ApiError('Could not read Gemini’s answer', 0);
+        if (err.code === 429) {
           if (model !== lite) {
             model = lite; // limit reached: carry on with Flash-Lite straight away
             emit({ lite: true });
             attempt--;
             continue;
           }
-          await sleep(Math.max(e.retryMs, 20_000) * (attempt + 1));
+          if (err.daily) {
+            const error = 'Daily free limit reached on Flash and Flash-Lite. It continues tomorrow, or tap Upgrade now later.';
+            emit({ running: false, note: undefined, error });
+            return;
+          }
+          const wait = Math.max(err.retryMs, 15_000);
+          emit({ note: `Rate limit reached, retrying in ${Math.round(wait / 1000)} s` });
+          await sleep(wait);
           continue;
         }
-        if (e instanceof ApiError && (e.code === 400 || e.code === 401 || e.code === 403 || e.code === 404)) {
-          const error = e.code === 404 ? `Model ${model} is not available` : e.message;
+        if (err.code === 400 || err.code === 401 || err.code === 403 || err.code === 404) {
+          const error = err.code === 404 ? `Model ${model} is not available` : err.message;
           await setAi({ ...cfg, error });
-          return emit({ running: false, error });
+          return emit({ running: false, note: undefined, error });
         }
+        emit({ note: `${err.message} (try ${attempt + 2} of 4)` });
         if (attempt === 3) break;
-        await sleep(5000 * (attempt + 1));
+        await sleep(4000 * (attempt + 1));
       }
     }
     if (reply) {
@@ -314,9 +349,9 @@ async function work(): Promise<void> {
       const tx = d.transaction('ideas', 'readwrite');
       await Promise.all([...updated.map((i) => tx.store.put(i)), tx.done]);
     }
-    emit({ done: ++done });
+    emit({ done: ++done, note: done < jobs.length ? 'Short pause to stay under the rate limit…' : undefined });
     await sleep(GAP_MS);
   }
   if (cfg.error) await setAi({ ...cfg, error: undefined });
-  emit({ running: false });
+  emit({ running: false, note: undefined });
 }

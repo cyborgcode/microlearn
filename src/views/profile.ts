@@ -100,15 +100,19 @@ function aiSection(): HTMLElement {
       : st.running
         ? `Rewriting cards… ${st.done}/${st.total} chapters${st.lite ? ' · Flash limit reached, using Flash-Lite' : ''}`
         : `Connected · ${cfg.model ?? 'Gemini'} · ${st.total && st.done >= st.total ? 'all cards upgraded' : 'cards upgrade in the background'}`;
-    box.append(
+    const parts: (Node | null)[] = [
       h('p', { class: `small${cfg.error ? ' danger-text' : ''}` }, line),
+      st.running && st.note ? h('p', { class: 'muted small' }, st.note) : null,
+      !st.running && st.error && !cfg.error ? h('p', { class: 'small danger-text' }, `⚠️ ${st.error}`) : null,
+      st.running ? h('p', { class: 'muted small' }, 'Keep Reed open while it works: phones pause apps in the background.') : null,
       h(
         'div',
         { class: 'row wrap' },
         h('button', { class: 'pillbtn', onclick: () => { void runAi(); toast('Checking for cards to upgrade'); } }, 'Upgrade now'),
         h('button', { class: 'pillbtn danger', onclick: async () => { await disconnectAi(); toast('Key removed'); await render(); } }, 'Remove key'),
       ),
-    );
+    ];
+    box.append(...parts.filter((p): p is Node => !!p));
   };
   const onProgress = () => (box.isConnected ? render() : window.removeEventListener('ai-progress', onProgress));
   window.addEventListener('ai-progress', onProgress);
