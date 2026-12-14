@@ -12,6 +12,7 @@ import * as db from '../db';
 import { art, ideaConcepts, ideaContext, ideaTakeaway, heartBurst, likeBtn, loadCtx, openReader, quizCard, recordRead, saveBtn, shareBtn, toggleLike, topic } from '../card';
 import { makeQuiz } from '../quiz';
 import { cleanChapterTitle } from '../extract';
+import { prioritize } from '../ai';
 import { emptyTaste, expectedMs, features, learn, nextInChapter, partOf, pickNext, reward, type Signal, type Taste } from '../reco';
 import { TOPICS, TOPIC_EMOJI } from '../topics';
 import type { Idea } from '../types';
@@ -28,7 +29,9 @@ interface Meta {
   thread?: boolean;
   viewed?: boolean;
   sig?: Omit<Signal, 'dwellMs' | 'expectedMs'>;
+  opts?: ReelOpts;
 }
+type ReelOpts = { review?: boolean; why?: string; thread?: boolean; again?: boolean };
 
 async function loadTaste(): Promise<Taste> {
   const t = (await (await db.db()).get('kv', 'taste')) as Taste | undefined;
@@ -138,7 +141,13 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
   const metas = new Map<HTMLElement, Meta>();
   const els: HTMLElement[] = [];
 
-  const ideaReel = (idea: Idea, o: { review?: boolean; why?: string; thread?: boolean; again?: boolean }): HTMLElement => {
+  const ideaReel = (idea: Idea, o: ReelOpts): HTMLElement => {
+    // Smarter cards: have Gemini do this one (and what follows in its chapter) right away.
+    if (!idea.custom && !idea.ai) {
+      const after: string[] = [];
+      for (let n = nextInChapter(idea, visible); n && after.length < 3; n = nextInChapter(n, visible)) if (!n.ai) after.push(n.id);
+      prioritize([idea.id, ...after]);
+    }
     const part = partOf(idea, visible);
     const next = nextInChapter(idea, visible);
     const summary = idea.kind === 'summary';
@@ -176,7 +185,7 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
       ),
       h('aside', { class: 'slide-rail' }, likeBtn(idea, ctx), saveBtn(idea, ctx), shareBtn(idea, ctx)),
     );
-    const meta: Meta = { idea, thread: o.thread, sig: {} };
+    const meta: Meta = { idea, thread: o.thread, sig: {}, opts: o };
     // What you do on a reel is what the recommender learns from.
     el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
@@ -375,6 +384,32 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
   // Measure again once the display font has loaded (the fallback font is wider).
   document.fonts?.ready.then(onResize);
 
+  // Upgraded cards arrive from Gemini: swap in the new version of reels not shown yet.
+  const byId = new Map(ideasAll.map((i) => [i.id, i]));
+  const onAi = (e: Event) => {
+    const changed = new Set<string>();
+    for (const u of (e as CustomEvent<Idea[]>).detail) {
+      const cur = byId.get(u.id);
+      if (cur) {
+        Object.assign(cur, u);
+        changed.add(u.id);
+      }
+    }
+    const at = active ? els.indexOf(active) : -1;
+    els.forEach((old, j) => {
+      const m = metas.get(old);
+      if (j <= at || !m?.idea || m.viewed || !changed.has(m.idea.id)) return;
+      const el = ideaReel(m.idea, m.opts ?? {});
+      io.unobserve(old);
+      metas.delete(old);
+      old.replaceWith(el);
+      els[j] = el;
+      fit(el);
+      io.observe(el);
+    });
+  };
+  window.addEventListener('ai-cards', onAi);
+
   if (!pool.length) add(endReel());
   else for (let n = 0; n < 3 && !metas.get(els[els.length - 1])?.end; n++) add(makeNext());
   feed.focus({ preventScroll: true });
@@ -384,6 +419,7 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
     io.disconnect();
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('ai-cards', onAi);
     document.removeEventListener('visibilitychange', onVis);
     document.body.classList.remove('reels');
   };

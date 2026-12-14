@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_VERSION, applyReply, pickLite, pickModel } from '../src/ai.ts';
+import { AI_VERSION, applyReply, itemFor, pickLite, pickModel } from '../src/ai.ts';
 import type { Idea } from '../src/types.ts';
 
 const card = (id: string, extra: Partial<Idea> = {}): Idea => ({
@@ -18,15 +18,17 @@ test('pickModel takes the newest Flash, pickLite the newest Flash-Lite for when 
   assert.equal(pickLite([]), 'gemini-2.5-flash-lite');
 });
 
-test('applyReply rewrites cards, keeps originals and rates usefulness', () => {
+test('applyReply rewrites cards and summaries, keeps originals and rates usefulness', () => {
   const a = card('b1-0-3', { takeaway: 'old', takeawayKind: 'why' });
   const b = card('b1-0-7');
   const sum = card('b1-0--1', { kind: 'summary', paragraph: -1, title: 'Ch', text: '• x\n• y\n• z', concepts: ['x'] });
-  const out = applyReply([a, b], sum, {
-    cards: [{ id: 'b1-0-3', title: 'Your body is part of a full life.', gist: '“Wattles argues that denying the body is not virtue.”', takeaway: 'Treat rest and food as part of the work.', takeawayKind: 'try', usefulness: 9 }],
-    chapter: { points: ['One.', 'Two.', 'Three.'], concepts: ['life', 'function'] },
+  const out = applyReply([a, b, sum], {
+    cards: [
+      { id: 'b1-0-3', title: 'Your body is part of a full life.', gist: '“Wattles argues that denying the body is not virtue.”', takeaway: 'Treat rest and food as part of the work.', takeawayKind: 'try', usefulness: 9 },
+      { id: 'b1-0--1', title: 'Ch', gist: 'g', takeaway: 't', takeawayKind: 'why', usefulness: 4, points: ['One.', 'Two.', 'Three.'], concepts: ['life', 'function'] },
+    ],
   });
-  assert.equal(out.length, 2, 'card b was not answered, summary was');
+  assert.equal(out.length, 2, 'card b was not answered');
   const r = out[0];
   assert.equal(r.title, 'Your body is part of a full life');
   assert.equal(r.gist, 'Wattles argues that denying the body is not virtue.');
@@ -38,4 +40,13 @@ test('applyReply rewrites cards, keeps originals and rates usefulness', () => {
   assert.equal(s.text, '• One.\n• Two.\n• Three.');
   assert.deepEqual(s.concepts, ['life', 'function']);
   assert.equal(s.ai?.origText, '• x\n• y\n• z');
+});
+
+test('itemFor sends the excerpt with the paragraphs around it, trimmed', () => {
+  const text = ['P0 intro.', 'P1 ' + 'a'.repeat(2000), 'P2 excerpt.', 'P3 after.'].join('\n\n');
+  const it = itemFor(card('b1-0-2', { text: 'P2 excerpt.' }), { id: 'b1', title: 'Book', author: 'Ann', format: 'txt', fileName: '', hue: 0, addedAt: 0, chapterCount: 1, wordCount: 1, ideaCount: 1 }, text);
+  assert.equal(it.book, 'Book by Ann');
+  assert.equal(it.excerpt, 'P2 excerpt.');
+  assert.equal(it.after, 'P3 after.');
+  assert.ok(it.before!.startsWith('…') && it.before!.length <= 701);
 });
