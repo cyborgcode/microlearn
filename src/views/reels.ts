@@ -1,5 +1,5 @@
 /**
- * Reels: a full-screen, endless vertical feed of chunks from your books.
+ * Reed: a full-screen, endless vertical feed of chunks from your books.
  *
  * Every reel you see teaches the recommender (src/reco.ts) what you like:
  * how long you stayed versus how long it takes to read, quick skips, likes,
@@ -13,7 +13,6 @@ import { art, heartBurst, likeBtn, loadCtx, openReader, quizCard, recordRead, sa
 import { makeQuiz } from '../quiz';
 import { emptyTaste, expectedMs, features, learn, nextInChapter, partOf, pickNext, reward, type Signal, type Taste } from '../reco';
 import { isGolden } from '../rewards';
-import { statusChip } from '../status';
 import { TOPICS, TOPIC_EMOJI } from '../topics';
 import type { Idea } from '../types';
 import { h, icon, sheet } from '../ui';
@@ -42,7 +41,7 @@ async function saveTaste(t: Taste): Promise<void> {
 export async function renderReels(root: HTMLElement, params: URLSearchParams): Promise<() => void> {
   const [ctx, ideasAll, stashes, settings, taste] = await Promise.all([loadCtx(), db.allIdeas(), db.listStashes(), db.getSettings(), loadTaste()]);
   if (!ctx.books.size) {
-    root.append(h('div', { class: 'page' }, pageHeader('Reels'), emptyLibrary()));
+    root.append(h('div', { class: 'page' }, pageHeader('Reed'), emptyLibrary()));
     return () => {};
   }
   const visible = ideasAll.filter((i) => !i.hidden);
@@ -70,20 +69,20 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
       h(
         'div',
         { class: 'stack' },
-        h('div', { class: 'fgroup' }, opt('✨ For you', '#/reels', label === 'For you'), opt('🔁 Due for review', '#/reels?review=1', reviewOnly)),
+        h('div', { class: 'fgroup' }, opt('✨ For you', '#/reed', label === 'For you'), opt('🔁 Due for review', '#/reed?review=1', reviewOnly)),
         h('h3', { class: 'fhead' }, 'Topics'),
-        h('div', { class: 'fgroup' }, ...TOPICS.filter((t) => visible.some((i) => topic(i) === t)).map((t) => opt(`${TOPIC_EMOJI[t]} ${t}`, `#/reels?topic=${t}`, tpc === t))),
+        h('div', { class: 'fgroup' }, ...TOPICS.filter((t) => visible.some((i) => topic(i) === t)).map((t) => opt(`${TOPIC_EMOJI[t]} ${t}`, `#/reed?topic=${t}`, tpc === t))),
         h('h3', { class: 'fhead' }, 'Books'),
-        h('div', { class: 'fgroup' }, ...[...ctx.books.values()].map((b) => opt(b.title, `#/reels?book=${b.id}`, book === b.id))),
+        h('div', { class: 'fgroup' }, ...[...ctx.books.values()].map((b) => opt(b.title, `#/reed?book=${b.id}`, book === b.id))),
         stashes.length ? h('h3', { class: 'fhead' }, 'Stashes') : null,
-        stashes.length ? h('div', { class: 'fgroup' }, ...stashes.map((s) => opt(`${s.emoji} ${s.name}`, `#/reels?stash=${s.id}`, stash === s.id))) : null,
+        stashes.length ? h('div', { class: 'fgroup' }, ...stashes.map((s) => opt(`${s.emoji} ${s.name}`, `#/reed?stash=${s.id}`, stash === s.id))) : null,
       ),
     );
   };
   const pill = h('button', { class: 'reels-pill', onclick: openFilter, 'aria-label': `Showing ${label}. Change what to watch` }, h('span', {}, label ?? 'For you'), icon('chevron'));
 
-  const feed = h('div', { class: 'play', tabindex: '0', 'aria-label': 'Reels', style: `--fs:${settings.fontScale}` });
-  root.append(h('div', { class: 'play-wrap reels-wrap' }, h('div', { class: 'play-top' }, statusChip(), pill, h('span', { class: 'play-top-spacer' })), feed));
+  const feed = h('div', { class: 'play', tabindex: '0', 'aria-label': 'Reed', style: `--fs:${settings.fontScale}` });
+  root.append(h('div', { class: 'play-wrap reels-wrap' }, h('div', { class: 'play-top' }, h('span'), pill, h('span')), feed));
   document.body.classList.add('reels');
 
   // ----- picking -----
@@ -199,7 +198,7 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
         { class: 'slide-body center' },
         h('div', { class: 'kicker' }, '✅ All caught up'),
         h('h2', { class: 'slide-title' }, reviewOnly ? 'No more reviews due' : 'You’ve seen everything here'),
-        h('a', { class: 'pillbtn solid', href: '#/reels' }, '✨ Back to For you'),
+        h('a', { class: 'pillbtn solid', href: '#/reed' }, '✨ Back to For you'),
       ),
     );
     metas.set(el, { end: true });

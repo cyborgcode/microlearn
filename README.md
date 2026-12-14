@@ -18,12 +18,12 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 - **Library:** books (with per-chapter idea lists, your own ideas, edit and delete) and **Stashes** (collections, exportable as Markdown).
 - **Spaced review:** liked and saved ideas return as review cards: recall, reveal, then answer *Forgot* or *I remembered*. The interval grows as $I_{n} = I_{n-1}\cdot EF$ (ease factor $EF$ starts at 2.5, as in SM-2).
 - **Stories:** a row of rings on Today ("For you" plus one per book). Tap one for full-screen stories with progress bars. Tap right for next and left for back, hold to pause, swipe sideways to change book, swipe down to close. Rings stay coloured until you've seen them today.
-- **Reels:** an endless full-screen feed of chunks from your books, like Instagram Reels, with the tab bar always there. Each reel has a bar along the top that fills over the time it takes to read. Double-tap to like. A *Fill the gap* quiz shows up every 7 reels. The **For you ▾** pill picks a topic, a book, a stash or due reviews.
+- **Reed:** an endless full-screen feed of chunks from your books, like Instagram Reels or TikTok, with the tab bar always there and nothing popping up while you read. Each reel has a bar along the top that fills over the time it takes to read. Double-tap to like. A *Fill the gap* quiz shows up every 7 reels. The **For you ▾** pill picks a topic, a book, a stash or due reviews.
 - **It learns what you like:** every reel teaches the recommender. Staying to read counts for it, and so do likes, saves, shares and opening *Read*. A quick flick past counts against it. Each reaction gives a reward $r \in [-1, 1.5]$, and the reel's topic, book, chapter, kind and length move toward $r$ at rate $\max(0.15, \tfrac{1}{n+1})$. The next reel maximises
   $$0.55\,q + 1.2\,a + \text{novelty} + \text{review} + u\cdot\xi - \text{sameness},$$
   where $q$ is the chunk's extraction score, $a$ your affinity for its features, and $u\cdot\xi$ a random exploration bonus scaled by how little is known yet. The reel two ahead is re-picked after every swipe, so the feed adapts as you scroll. A reel picked mostly by your taste says why, for example "✦ Because you like Productivity".
 - **Chapters as series:** chunks show *Part k of N*. Chapters start at part 1 where possible. If you stay on a reel, the next part of the chapter is lined up right after it (↪ *Part 2 of 4*, with a "Next: part 2 ↓" hint). When you've seen everything, the feed starts over, skipping what you just saw.
-- **XP and levels:** reading earns 10 XP, a full read 15, a review or right quiz answer 20, a save 5, and hitting your daily goal 50. Level $L$ needs $T(L)=25L(L+1)$ XP in total.
+- **XP and levels (quiet):** tracked in the background with no pop-ups, and shown in Profile. Reading earns 10 XP, a full read 15, a review or right quiz answer 20, a save 5, and hitting your daily goal 50. Level $L$ needs $T(L)=25L(L+1)$ XP in total.
 - **Combos:** reading ideas within 25 s of each other builds a multiplier up to $\times 3$, shown in the status chip.
 - **Golden ideas:** about 1 in 12 cards is golden and earns triple XP.
 - **Badges and streak freezes:** 14 badges to unlock. Every 7-day streak earns a freeze (hold up to 2), which is used automatically if you miss a day.
@@ -61,14 +61,14 @@ Routing uses `#/…` URLs, so no rewrite rules are needed. On a phone, open the 
 | `src/parsers/` | EPUB (JSZip + DOMParser), PDF (pdf.js: headers/footers removed, paragraphs rebuilt, outline → chapters), TXT/MD |
 | `src/extract.ts` | Idea extraction (pure functions, unit tested) |
 | `src/feed.ts` | Review queue ordering, streaks (pure, unit tested) |
-| `src/reco.ts` | Reels recommender: rewards, taste learning, ranking, chapter threads (pure, unit tested) |
+| `src/reco.ts` | Reed recommender: rewards, taste learning, ranking, chapter threads (pure, unit tested) |
 | `src/db.ts` | IndexedDB storage, review scheduling, backup |
 | `src/topics.ts`, `src/art.ts` | Topic tagging; generated illustrations, idea motifs, rare scenes (pure, unit tested) |
 | `src/card.ts` | Idea card, mini card and full-screen reader |
 | `src/rewards.ts`, `src/levels.ts` | XP, levels, combos, golden ideas, badges, streak freezes |
 | `src/quiz.ts` | *Fill the gap* quiz builder (pure, unit tested) |
 | `src/stories.ts`, `src/status.ts` | Story rings and viewer; streak/combo/level chip |
-| `src/views/` | Today, Reels, Explore, Library/Book/Stashes, Profile |
+| `src/views/` | Today, Reed, Explore, Library/Book/Stashes, Profile |
 
 ## Limitations
 

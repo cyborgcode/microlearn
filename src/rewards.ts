@@ -1,6 +1,6 @@
 /**
  * Game layer: XP, levels, combos, golden ideas, badges, streak freezes,
- * plus the feedback effects (floating XP, confetti, haptics).
+ * all tracked quietly (no pop-ups); progress shows in Profile.
  *
  * Level thresholds: reaching level L+1 needs T(L) = 25·L·(L+1) XP in total
  * (50, 150, 300, 500, …), so each level takes a little longer than the last.
@@ -8,7 +8,6 @@
 import * as db from './db';
 import { GALLERY_KEYS, type SceneInfo } from './art';
 import { hash } from './importer';
-import { h, toast } from './ui';
 
 export interface Game {
   xp: number;
@@ -41,7 +40,6 @@ async function persist(): Promise<void> {
 
 /* ---------- levels ---------- */
 
-import { levelOf } from './levels';
 export { levelOf, threshold } from './levels';
 
 /* ---------- golden ideas: rare, deterministic (≈1 in 12) ---------- */
@@ -103,7 +101,6 @@ export async function maintainStreak(): Promise<void> {
     g.freezes--;
     g.frozenDays = [...g.frozenDays.slice(-30), day(1)];
     await persist();
-    setTimeout(() => toast('🧊 A streak freeze saved your streak yesterday'), 800);
   }
 }
 
@@ -135,15 +132,11 @@ export async function collectScene(info: SceneInfo): Promise<void> {
   if (g.gallery.includes(info.key) || !GALLERY_KEYS.includes(info.key)) return;
   g.gallery.push(info.key);
   await persist();
-  if (!info.rare) return;
-  haptic([10, 40, 10, 40, 20]);
-  setTimeout(() => toast(`🌌 New rare scene: ${info.name} (${g.gallery.length}/${GALLERY_KEYS.length})`, 2800), 500);
-  await award('scene');
+  if (info.rare) await award('scene');
 }
 
-export async function award(action: Action, opts: { golden?: boolean; silent?: boolean } = {}): Promise<number> {
+export async function award(action: Action, opts: { golden?: boolean } = {}): Promise<number> {
   const g = await game();
-  const before = levelOf(g.xp).level;
   let mult = 1;
   if (action === 'read') {
     const now = Date.now();
@@ -169,7 +162,6 @@ export async function award(action: Action, opts: { golden?: boolean; silent?: b
   if (s > 0 && s % 7 === 0 && g.freezeAwardedAt !== s && g.freezes < 2) {
     g.freezes++;
     g.freezeAwardedAt = s;
-    setTimeout(() => toast('🧊 You earned a streak freeze!'), 1400);
   }
 
   // Badges
@@ -178,20 +170,6 @@ export async function award(action: Action, opts: { golden?: boolean; silent?: b
   for (const b of fresh) g.badges.push(b.id);
   await persist();
 
-  if (!opts.silent) floatXP(gained, mult > 1 ? `x${mult}` : '');
-  const after = levelOf(g.xp).level;
-  if (after > before) {
-    haptic([20, 40, 20]);
-    confetti();
-    setTimeout(() => toast(`⬆️ Level ${after}!`), 300);
-  }
-  fresh.forEach((b, i) =>
-    setTimeout(() => {
-      haptic(15);
-      toast(`${b.emoji} Badge unlocked: ${b.name}`, 2800);
-      if (i === 0 && after === before) confetti(60);
-    }, 900 + i * 2900),
-  );
   document.dispatchEvent(new CustomEvent('ml:xp'));
   return gained;
 }
@@ -204,55 +182,4 @@ export function haptic(pattern: number | number[] = 10): void {
   } catch {
     /* unsupported */
   }
-}
-
-export function floatXP(n: number, tag = ''): void {
-  const el = h('div', { class: 'xpfloat' }, `+${n} XP`, tag ? h('small', {}, tag) : null);
-  document.body.append(el);
-  setTimeout(() => el.remove(), 1200);
-}
-
-export function confetti(count = 140): void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const c = h('canvas', { class: 'confetti' });
-  document.body.append(c);
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  c.width = innerWidth * dpr;
-  c.height = innerHeight * dpr;
-  const ctx = c.getContext('2d')!;
-  ctx.scale(dpr, dpr);
-  const colors = ['#ec7a5c', '#f2c14e', '#8fcf8a', '#86b6c8', '#f5f0e7', '#d9826b'];
-  const parts = Array.from({ length: count }, () => ({
-    x: innerWidth / 2 + (Math.random() - 0.5) * 80,
-    y: innerHeight * 0.45,
-    vx: (Math.random() - 0.5) * 14,
-    vy: -6 - Math.random() * 10,
-    r: Math.random() * Math.PI,
-    vr: (Math.random() - 0.5) * 0.4,
-    w: 6 + Math.random() * 6,
-    hgt: 8 + Math.random() * 8,
-    c: colors[Math.floor(Math.random() * colors.length)],
-  }));
-  const start = performance.now();
-  const tick = (t: number) => {
-    const age = t - start;
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    for (const p of parts) {
-      p.vy += 0.35;
-      p.vx *= 0.99;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.r += p.vr;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - age / 1800);
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.r);
-      ctx.fillStyle = p.c;
-      ctx.fillRect(-p.w / 2, -p.hgt / 2, p.w, p.hgt);
-      ctx.restore();
-    }
-    if (age < 1800) requestAnimationFrame(tick);
-    else c.remove();
-  };
-  requestAnimationFrame(tick);
 }

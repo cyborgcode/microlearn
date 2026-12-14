@@ -150,7 +150,7 @@ export async function renderBook(root: HTMLElement, id: string): Promise<() => v
         ...visible.map((i) =>
           h(
             'a',
-            { class: `idea-row${(progress.get(i.id)?.seenCount ?? 0) > 0 ? ' read' : ''}`, href: `#/reels?book=${id}&start=${i.id}` },
+            { class: `idea-row${(progress.get(i.id)?.seenCount ?? 0) > 0 ? ' read' : ''}`, href: `#/reed?book=${id}&start=${i.id}` },
             h('b', {}, i.title),
             h('span', { class: 'muted' }, i.text.slice(0, 120) + (i.text.length > 120 ? '…' : '')),
           ),
@@ -228,7 +228,7 @@ export async function renderBook(root: HTMLElement, id: string): Promise<() => v
       h(
         'div',
         { class: 'row wrap' },
-        h('a', { class: 'btn primary', href: `#/reels?book=${id}` }, icon('play', true), ' Read ideas'),
+        h('a', { class: 'btn primary', href: `#/reed?book=${id}` }, icon('play', true), ' Read ideas'),
         h('button', { class: 'btn', onclick: addIdea }, icon('plus'), ' Add idea'),
         h('button', { class: 'btn', onclick: rename }, icon('edit'), ' Edit'),
         h('button', { class: 'btn danger', onclick: remove }, icon('trash'), ' Delete'),

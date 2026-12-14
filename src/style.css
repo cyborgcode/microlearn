@@ -369,16 +369,6 @@ input[type='range'] { accent-color: var(--accent); width: 140px; }
 .lvl b { font-family: var(--display); font-size: 0.85rem; }
 .top .row { gap: 8px; }
 
-/* XP float + confetti */
-.xpfloat {
-  position: fixed; z-index: 95; left: 50%; top: 42%; transform: translate(-50%, 0); pointer-events: none;
-  font-family: var(--display); font-weight: 800; font-size: 1.6rem; color: var(--gold); text-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
-  animation: xpf 1.2s ease-out forwards; display: flex; align-items: baseline; gap: 6px;
-}
-.xpfloat small { font-size: 1rem; color: var(--accent); }
-@keyframes xpf { 0% { opacity: 0; transform: translate(-50%, 20px) scale(0.8); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
-.confetti { position: fixed; inset: 0; z-index: 94; pointer-events: none; width: 100vw; height: 100vh; }
-
 /* golden ideas */
 .icard.golden { box-shadow: 0 0 0 2px var(--gold), 0 10px 34px rgba(242, 193, 78, 0.25); }
 .icard.golden .kicker, .slide.golden .kicker { color: var(--gold); }

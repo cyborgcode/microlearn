@@ -4,8 +4,8 @@ import { openMoreSheet, openSaveSheet, shareIdea } from './actions';
 import { paragraphsOf } from './extract';
 import { topicOf, type Topic } from './topics';
 import type { Book, Idea, Progress } from './types';
-import { h, icon, plural, toast } from './ui';
-import { award, collectScene, confetti, haptic, isGolden } from './rewards';
+import { h, icon, plural } from './ui';
+import { award, collectScene, haptic, isGolden } from './rewards';
 import type { Quiz } from './quiz';
 
 /** Shared state for every card on screen, so like/save stay in sync everywhere. */
@@ -20,24 +20,15 @@ export async function loadCtx(): Promise<Ctx> {
   return { books: new Map(books.map((b) => [b.id, b])), progress, saved: new Set(saves.map((s) => s.ideaId)) };
 }
 
-/** Count an idea as read: progress, activity, XP (with combo/golden), daily-goal celebration. */
+/** Count an idea as read: progress, activity and (quiet) XP. */
 export async function recordRead(idea: Idea, ctx: Ctx): Promise<void> {
   const pr = await db.markSeen(idea.id, topic(idea));
   ctx.progress.set(idea.id, pr);
   const golden = isGolden(idea.id);
-  if (golden && pr.seenCount === 1) {
-    haptic([15, 30, 15]);
-    toast('✨ Golden idea, double XP!');
-  }
   await award('read', { golden: golden && pr.seenCount === 1 });
   await collectScene(sceneOf(idea));
   const [count, settings] = await Promise.all([db.activity().then((a) => a.get(db.today()) ?? 0), db.getSettings()]);
-  if (count === settings.dailyGoal) {
-    confetti();
-    haptic([30, 50, 30]);
-    toast('🎉 Daily goal reached!', 2600);
-    award('goal', { silent: true });
-  }
+  if (count === settings.dailyGoal) award('goal');
 }
 
 export const topic = (i: Idea): Topic => (i.topic as Topic) ?? topicOf(`${i.title} ${i.text}`);
@@ -241,7 +232,7 @@ export async function openReader(idea: Idea, ctx: Ctx): Promise<void> {
   const book = ctx.books.get(idea.bookId);
   const chapter = idea.custom ? undefined : await db.getChapter(idea.bookId, idea.chapterIndex);
   db.markFullRead();
-  award('full', { silent: true });
+  award('full');
 
   const passage = h('div', { class: 'passage' });
   if (chapter) {

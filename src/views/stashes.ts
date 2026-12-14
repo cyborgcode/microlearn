@@ -87,7 +87,7 @@ export async function renderStash(root: HTMLElement, id: string): Promise<() => 
       { class: 'saved', style: `--h:${b?.hue ?? 262}` },
       h(
         'a',
-        { class: 'grow', href: `#/reels?stash=${id}&start=${i.id}` },
+        { class: 'grow', href: `#/reed?stash=${id}&start=${i.id}` },
         h('small', { class: 'kicker' }, b?.title ?? ''),
         h('b', {}, i.title),
         h('p', {}, i.text),
@@ -118,7 +118,7 @@ export async function renderStash(root: HTMLElement, id: string): Promise<() => 
       h(
         'div',
         { class: 'row wrap' },
-        ideas.length ? h('a', { class: 'btn primary', href: `#/reels?stash=${id}` }, icon('play', true), ' Read') : null,
+        ideas.length ? h('a', { class: 'btn primary', href: `#/reed?stash=${id}` }, icon('play', true), ' Read') : null,
         ideas.length ? h('button', { class: 'btn', onclick: exportMd }, icon('download'), ' Export .md') : null,
         h('button', { class: 'btn', onclick: rename }, icon('edit'), ' Edit'),
         h('button', { class: 'btn danger', onclick: remove }, icon('trash'), ' Delete'),

@@ -1,5 +1,5 @@
 /**
- * The Reels recommender: learns what you like from how you scroll, and picks
+ * The Reed recommender: learns what you like from how you scroll, and picks
  * the next chunk from your books. Pure functions, no DOM; unit tested.
  *
  * Signals per reel: how long you stayed compared with how long it takes to
@@ -122,7 +122,7 @@ export function partOf(idea: Idea, all: Idea[]): { k: number; n: number } {
 export interface PickCtx {
   taste: Taste;
   progress: Map<string, Progress>;
-  /** Reels already shown this session, most recent last. */
+  /** Reed items already shown this session, most recent last. */
   history: Idea[];
   topicOf: (i: Idea) => string;
   bookTitle?: (bookId: string) => string;

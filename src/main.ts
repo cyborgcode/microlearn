@@ -23,7 +23,7 @@ const tabbar = h(
   'nav',
   { class: 'tabbar', 'aria-label': 'Main' },
   tab('#/today', 'home', 'Today'),
-  tab('#/reels', 'reels', 'Reels'),
+  tab('#/reed', 'reels', 'Reed'),
   tab('#/explore', 'compass', 'Explore'),
   tab('#/library', 'shelf', 'Library'),
   tab('#/profile', 'profile', 'Profile'),
@@ -53,7 +53,7 @@ async function route(): Promise<void> {
   let section = parts[0] ?? 'today';
   if (section === 'stashes') section = 'library';
   if (section === 'you') section = 'profile';
-  if (section === 'feed' || section === 'play') section = 'reels'; // old links
+  if (section === 'feed' || section === 'play' || section === 'reels') section = 'reed'; // old links
   if (section === 'library' && (params.get('tab') === 'stashes' || parts[0] === 'stashes')) params.set('tab', 'stashes');
   document.body.dataset.view = section;
   for (const a of tabbar.querySelectorAll('a')) {
@@ -71,7 +71,7 @@ async function route(): Promise<void> {
     else if (section === 'stash') c = await renderStash(root, parts[1]);
     else if (section === 'profile') c = await renderProfile(root);
     else if (section === 'explore') c = await renderExplore(root);
-    else if (section === 'reels') c = await renderReels(root, params);
+    else if (section === 'reed') c = await renderReels(root, params);
     else c = await renderToday(root);
     window.scrollTo(0, 0);
   } catch (e) {
