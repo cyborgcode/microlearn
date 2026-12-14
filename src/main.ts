@@ -1,7 +1,15 @@
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/nunito/latin-400.css';
+import '@fontsource/nunito/latin-600.css';
+import '@fontsource/nunito/latin-700.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { h, icon } from './ui';
 import { renderFeed } from './views/feed';
+import { renderToday } from './views/today';
+import { renderExplore } from './views/explore';
+import { closeReader } from './card';
 import { importMany, renderBook, renderLibrary } from './views/library';
 import { renderStash, renderStashes } from './views/stashes';
 import { renderProfile } from './views/profile';
@@ -13,10 +21,11 @@ const tab = (href: string, name: string, label: string) => h('a', { href, 'data-
 const tabbar = h(
   'nav',
   { class: 'tabbar', 'aria-label': 'Main' },
-  tab('#/feed', 'home', 'Feed'),
-  tab('#/library', 'library', 'Library'),
-  tab('#/stashes', 'layers', 'Stashes'),
-  tab('#/you', 'user', 'You'),
+  tab('#/today', 'home', 'Today'),
+  tab('#/feed', 'bulb', 'Feed'),
+  tab('#/explore', 'compass', 'Explore'),
+  tab('#/library', 'shelf', 'Library'),
+  tab('#/profile', 'profile', 'Profile'),
 );
 document.getElementById('app')!.append(view, tabbar);
 
@@ -26,22 +35,28 @@ let lastHash = location.hash;
 
 async function route(): Promise<void> {
   const my = ++seq;
-  const [path, query = ''] = (location.hash.slice(1) || '/feed').split('?');
+  const [path, query = ''] = (location.hash.slice(1) || '/today').split('?');
   const parts = path.split('/').filter(Boolean);
   const params = new URLSearchParams(query);
   cleanup?.();
   cleanup = null;
   // Close open sheets when navigating to another screen (not on a same-screen refresh).
-  if (location.hash !== lastHash) document.querySelectorAll('.backdrop').forEach((b) => b.remove());
+  if (location.hash !== lastHash) {
+    document.querySelectorAll('.backdrop').forEach((b) => b.remove());
+    closeReader();
+  }
   lastHash = location.hash;
 
   const root = h('div', { class: 'view-root' });
   view.replaceChildren(root);
-  const section = parts[0] ?? 'feed';
+  let section = parts[0] ?? 'today';
+  if (section === 'stashes') section = 'library';
+  if (section === 'you') section = 'profile';
+  if (section === 'library' && (params.get('tab') === 'stashes' || parts[0] === 'stashes')) params.set('tab', 'stashes');
   document.body.dataset.view = section;
   for (const a of tabbar.querySelectorAll('a')) {
     const t = a.getAttribute('data-tab');
-    const active = t === section || (t === 'library' && section === 'book') || (t === 'stashes' && section === 'stash');
+    const active = t === section || (t === 'library' && (section === 'book' || section === 'stash'));
     a.classList.toggle('on', active);
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -49,12 +64,14 @@ async function route(): Promise<void> {
 
   let c: Cleanup;
   try {
-    if (section === 'library') c = await renderLibrary(root);
+    if (section === 'library') c = params.get('tab') === 'stashes' ? await renderStashes(root) : await renderLibrary(root);
     else if (section === 'book') c = await renderBook(root, parts[1]);
-    else if (section === 'stashes') c = await renderStashes(root);
     else if (section === 'stash') c = await renderStash(root, parts[1]);
-    else if (section === 'you') c = await renderProfile(root);
-    else c = await renderFeed(root, params);
+    else if (section === 'profile') c = await renderProfile(root);
+    else if (section === 'feed') c = await renderFeed(root, params);
+    else if (section === 'explore') c = await renderExplore(root);
+    else c = await renderToday(root);
+    window.scrollTo(0, 0);
   } catch (e) {
     console.error(e);
     root.append(h('div', { class: 'page' }, h('p', { class: 'empty' }, `Something went wrong: ${(e as Error).message}`)));

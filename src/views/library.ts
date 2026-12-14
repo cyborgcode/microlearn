@@ -51,6 +51,16 @@ export async function importMany(files: File[]): Promise<number> {
   return ok;
 }
 
+/** Shared Library header with the Books | Stashes switcher. */
+export function libraryTop(tab: 'books' | 'stashes', sub: string): HTMLElement[] {
+  const tabBtn = (t: 'books' | 'stashes', label: string) =>
+    h('a', { class: tab === t ? 'on' : '', href: t === 'books' ? '#/library' : '#/library?tab=stashes', role: 'tab', 'aria-selected': String(tab === t) }, label);
+  return [
+    h('header', { class: 'top' }, h('div', {}, h('h1', {}, 'Library'), h('p', { class: 'sub' }, sub))),
+    h('nav', { class: 'seg', role: 'tablist' }, tabBtn('books', 'Books'), tabBtn('stashes', 'Stashes')),
+  ];
+}
+
 export async function renderLibrary(root: HTMLElement): Promise<() => void> {
   const books = await db.listBooks();
   const rerender = () => {
@@ -99,7 +109,7 @@ export async function renderLibrary(root: HTMLElement): Promise<() => void> {
     h(
       'div',
       { class: 'page' },
-      h('header', { class: 'page-head' }, h('h1', {}, 'Library'), h('p', { class: 'muted' }, books.length ? `${plural(books.length, 'book')} · ${plural(totalIdeas, 'idea')}` : 'Your books stay on this device.')),
+      ...libraryTop('books', books.length ? `${plural(books.length, 'book')} · ${plural(totalIdeas, 'idea')}` : 'Your books stay on this device.'),
       drop,
       books.length ? grid : h('p', { class: 'empty' }, 'No books yet. Add an ebook to start your feed.'),
     ),
@@ -218,7 +228,7 @@ export async function renderBook(root: HTMLElement, id: string): Promise<() => v
       h(
         'div',
         { class: 'row wrap' },
-        h('a', { class: 'btn primary', href: `#/feed?book=${id}` }, icon('play', true), ' Swipe ideas'),
+        h('a', { class: 'btn primary', href: `#/feed?book=${id}` }, icon('play', true), ' Read ideas'),
         h('button', { class: 'btn', onclick: addIdea }, icon('plus'), ' Add idea'),
         h('button', { class: 'btn', onclick: rename }, icon('edit'), ' Edit'),
         h('button', { class: 'btn danger', onclick: remove }, icon('trash'), ' Delete'),

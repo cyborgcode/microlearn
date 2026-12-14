@@ -1,7 +1,6 @@
 import * as db from './db';
 import type { Book, Idea } from './types';
 import { confirmSheet, h, icon, promptSheet, sheet, toast } from './ui';
-import { paragraphsOf } from './extract';
 
 /** Bottom sheet to add/remove an idea from stashes. Resolves with whether it is saved anywhere. */
 export async function openSaveSheet(idea: Idea): Promise<boolean> {
@@ -20,7 +19,7 @@ export async function openSaveSheet(idea: Idea): Promise<boolean> {
           if (on) inSet.add(s.id);
           else inSet.delete(s.id);
           btn.classList.toggle('on', on);
-          toast(on ? `Saved to ${s.name}` : `Removed from ${s.name}`);
+          toast(on ? `Added to ${s.name}` : `Removed from ${s.name}`);
         },
       },
       h('span', { class: 'emoji' }, s.emoji),
@@ -47,7 +46,7 @@ export async function openSaveSheet(idea: Idea): Promise<boolean> {
         inSet.add(s.id);
         list.append(row(s));
         list.lastElementChild?.classList.add('on');
-        toast(`Saved to ${s.name}`);
+        toast(`Added to ${s.name}`);
       },
     },
     h('span', { class: 'emoji' }, icon('plus')),
@@ -73,45 +72,13 @@ export async function shareIdea(idea: Idea, book?: Book): Promise<void> {
   toast('Copied to clipboard');
 }
 
-/** Show the passage around an idea, with the option to read the whole chapter. */
-export async function openContext(idea: Idea, book?: Book): Promise<void> {
-  const chapter = await db.getChapter(idea.bookId, idea.chapterIndex);
-  const body = h('div', { class: 'reader' });
-  if (!chapter) {
-    body.append(h('p', { class: 'muted' }, 'This idea has no source passage (it was written by you).'));
-    sheet('In context', body);
-    return;
-  }
-  const paras = paragraphsOf(chapter.text);
-  const render = (all: boolean) => {
-    body.replaceChildren();
-    body.append(h('p', { class: 'kicker' }, `${book?.title ?? ''} · ${chapter.title}`));
-    const from = all ? 0 : Math.max(0, idea.paragraph - 2);
-    const to = all ? paras.length : Math.min(paras.length, idea.paragraph + 3);
-    if (from > 0) body.append(h('p', { class: 'muted ellipsis' }, '…'));
-    let target: HTMLElement | null = null;
-    for (let i = from; i < to; i++) {
-      const p = h('p', { class: i === idea.paragraph ? 'hl' : '' }, paras[i]);
-      if (i === idea.paragraph) target = p;
-      body.append(p);
-    }
-    if (!all && to < paras.length) {
-      body.append(h('button', { class: 'btn wide', onclick: () => render(true) }, icon('book'), ' Read the whole chapter'));
-    }
-    if (all) setTimeout(() => target?.scrollIntoView({ block: 'center' }), 50);
-  };
-  render(false);
-  sheet('In context', body, { tall: true });
-}
-
 /** "More" menu: edit, copy, hide. onChange is called after the idea is changed or hidden. */
-export function openMoreSheet(idea: Idea, book: Book | undefined, onChange: (i: Idea | null) => void): void {
+export function openMoreSheet(idea: Idea, _book: Book | undefined, onChange: (i: Idea | null) => void): void {
   const close = sheet(
     'Idea',
     h(
       'div',
       { class: 'menu' },
-      h('button', { onclick: () => { close(); openContext(idea, book); } }, icon('book'), 'Read in context'),
       h('button', {
         onclick: async () => {
           close();

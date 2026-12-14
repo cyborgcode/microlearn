@@ -1,5 +1,6 @@
 import { addBook, getBook, getSettings } from './db';
 import { countWords, extractIdeas } from './extract';
+import { bookBias, topicOf } from './topics';
 import type { Book, ChapterRec, Format, Idea, ParsedBook } from './types';
 
 export const ACCEPT = '.epub,.pdf,.txt,.md,.markdown,application/epub+zip,application/pdf,text/plain,text/markdown';
@@ -78,7 +79,9 @@ export async function importFile(file: File, step: ImportStep = () => {}): Promi
     ideaCount: drafts.length,
   };
   const chapters: ChapterRec[] = parsed.chapters.map((c, index) => ({ id: `${id}:${index}`, bookId: id, index, title: c.title, text: c.text }));
+  const bias = bookBias(parsed.chapters.map((c) => c.text));
   const ideas: Idea[] = drafts.map((d, order) => ({
+    topic: topicOf(`${d.title} ${d.text} ${parsed.chapters[d.chapterIndex]?.title ?? ''}`, bias),
     ...d,
     id: `${id}-${d.chapterIndex}-${d.paragraph}`,
     bookId: id,

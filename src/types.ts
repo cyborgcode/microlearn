@@ -54,6 +54,7 @@ export interface Idea extends IdeaDraft {
   order: number;
   custom?: boolean;
   hidden?: boolean;
+  topic?: string;
 }
 
 export interface Stash {
@@ -83,7 +84,10 @@ export interface Progress {
 
 export interface Activity {
   day: string; // YYYY-MM-DD (local)
-  count: number;
+  count: number; // ideas read
+  full?: number; // passages opened in the reader
+  reviews?: number; // review cards answered
+  topics?: Record<string, number>; // ideas read per topic
 }
 
 export interface Settings {

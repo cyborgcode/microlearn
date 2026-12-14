@@ -114,18 +114,31 @@ export async function getProgress(ideaId: string): Promise<Progress> {
   return (await (await db()).get('progress', ideaId)) ?? { ideaId, seenCount: 0, lastSeen: 0, liked: false };
 }
 
-export async function markSeen(ideaId: string): Promise<Progress> {
+async function bump(fn: (a: Activity) => void): Promise<void> {
   const d = await db();
+  const day = today();
+  const a = (await d.get('activity', day)) ?? { day, count: 0 };
+  fn(a);
+  await d.put('activity', a);
+}
+
+export async function markSeen(ideaId: string, topic?: string): Promise<Progress> {
   const p = await getProgress(ideaId);
   p.seenCount += 1;
   p.lastSeen = Date.now();
-  await d.put('progress', p);
-  const day = today();
-  const a = (await d.get('activity', day)) ?? { day, count: 0 };
-  a.count += 1;
-  await d.put('activity', a);
+  await (await db()).put('progress', p);
+  await bump((a) => {
+    a.count += 1;
+    if (topic) {
+      a.topics ??= {};
+      a.topics[topic] = (a.topics[topic] ?? 0) + 1;
+    }
+  });
   return p;
 }
+
+export const markFullRead = () => bump((a) => (a.full = (a.full ?? 0) + 1));
+export const markReviewed = () => bump((a) => (a.reviews = (a.reviews ?? 0) + 1));
 
 /** Put an idea into the review rotation (first review tomorrow). */
 export function schedule(p: Progress): Progress {
@@ -167,6 +180,10 @@ export async function toggleLike(ideaId: string): Promise<boolean> {
 export async function activity(): Promise<Map<string, number>> {
   const list = await (await db()).getAll('activity');
   return new Map(list.map((a) => [a.day, a.count]));
+}
+
+export async function activityLog(): Promise<Activity[]> {
+  return (await db()).getAll('activity');
 }
 
 /* ---------- stashes ---------- */

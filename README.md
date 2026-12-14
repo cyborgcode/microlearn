@@ -6,18 +6,17 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 ## Features
 
 - **Bring your own books:** EPUB, PDF (with selectable text), TXT and Markdown. Import with the file picker, drag and drop, or by opening a file with the installed app.
-- **Automatic idea extraction, all on device:** each chapter is scored with TF-IDF keyword weights plus heuristics (advice and insight signals, definitions, self-contained passages; dangling openers, dialogue and citations score lower). You get:
-  - 💡 **Ideas:** 1–4 sentence passages with an automatic headline
-  - ❝ **Quotes:** attributed quotes and epigraphs
-  - ☰ **Key points:** bulleted lists
-  - Front and back matter (copyright, contents, index, notes…) is skipped.
-- **Swipe feed:** vertical snap scrolling, a filter chip per book, and books interleaved so you don't get the same book twice in a row. Double-tap to like. Like, save, share and "more" actions sit on the right.
-- **Read in context:** tap the source bar to see the passage in its chapter, or read the whole chapter.
-- **Stashes:** save ideas into collections, swipe through a stash, or export it as Markdown.
-- **Spaced review:** liked and saved ideas come back as 🔁 review cards. Recall the idea, reveal it, then answer *Forgot* or *I remembered*. The interval grows as $I_{n} = I_{n-1}\cdot EF$ (ease factor $EF$ starts at 2.5, as in SM-2).
-- **Habit tracking:** daily goal, streak, and a 14-day activity chart.
-- **Your own ideas:** write ideas on any book, edit extracted ones, or hide ones that aren't useful.
-- **Data:** everything is stored in IndexedDB. There's a JSON backup and restore (stashes, likes, review schedule, settings) and a "Protect storage" button that requests persistent storage.
+- **Automatic idea extraction, all on device:** each chapter is scored with TF-IDF keyword weights plus heuristics. You get 💡 ideas (1–4 sentence passages with a headline), ❝ attributed quotes, and ☰ key-point lists. Front and back matter is skipped.
+- **Topics:** each idea is tagged locally as Mind, Learning, Productivity, Health, Science, History, Money or Relationships.
+- **Illustrations:** every card gets a generated poster-style picture (hills, sea, peaks, planets, dunes, columns, forest), seeded by the idea so it never changes. They're made on the device; no image files or downloads.
+- **Today:** one featured idea per day, your goal and streak, reviews due, picks for you, your books, and recently saved ideas.
+- **Feed:** a scrolling list of cards. A filter button lets you pick by topic, book, stash or ideas due for review. Double-tap a picture to like it.
+- **Reader:** a full-screen page with the picture, a highlighted "Key idea" box, and the surrounding passage from the book, with an option to read the whole chapter.
+- **Explore:** search across all ideas in all books, and browse by topic, quotes, key points or book.
+- **Library:** books (with per-chapter idea lists, your own ideas, edit and delete) and **Stashes** (collections, exportable as Markdown).
+- **Spaced review:** liked and saved ideas return as review cards: recall, reveal, then answer *Forgot* or *I remembered*. The interval grows as $I_{n} = I_{n-1}\cdot EF$ (ease factor $EF$ starts at 2.5, as in SM-2).
+- **Profile:** a **Learning Map** radar of ideas read per topic (Today / 7 days / 30 days / All), stats (ideas read, full reads, reviews), streak, and a 14-day chart. Settings and data tools are behind the gear button.
+- **Private and offline:** everything is stored in IndexedDB, and fonts are bundled. There's JSON backup and restore, and the app works with no connection after the first visit.
 
 ## Develop
 
@@ -51,7 +50,9 @@ Routing uses `#/…` URLs, so no rewrite rules are needed. On a phone, open the 
 | `src/extract.ts` | Idea extraction (pure functions, unit tested) |
 | `src/feed.ts` | Feed ordering, review mixing, streaks (pure, unit tested) |
 | `src/db.ts` | IndexedDB storage, review scheduling, backup |
-| `src/views/` | Feed, Library/Book, Stashes, You |
+| `src/topics.ts`, `src/art.ts` | Topic tagging and generated illustrations |
+| `src/card.ts` | Idea card, mini card and full-screen reader |
+| `src/views/` | Today, Feed, Explore, Library/Book/Stashes, Profile |
 
 ## Limitations
 

@@ -1,5 +1,6 @@
 import * as db from '../db';
 import type { Idea } from '../types';
+import { libraryTop } from './library';
 import { confirmSheet, download, h, icon, plural, promptSheet, toast } from '../ui';
 
 export async function renderStashes(root: HTMLElement): Promise<() => void> {
@@ -22,7 +23,7 @@ export async function renderStashes(root: HTMLElement): Promise<() => void> {
     h(
       'div',
       { class: 'page' },
-      h('header', { class: 'page-head' }, h('h1', {}, 'Stashes'), h('p', { class: 'muted' }, `${plural(saves.length, 'saved idea')} in ${stashes.length} stash${stashes.length === 1 ? '' : 'es'}`)),
+      ...libraryTop('stashes', `${plural(saves.length, 'saved idea')} in ${stashes.length} stash${stashes.length === 1 ? '' : 'es'}`),
       h(
         'div',
         { class: 'stash-grid' },
@@ -39,7 +40,7 @@ export async function renderStashes(root: HTMLElement): Promise<() => void> {
 export async function renderStash(root: HTMLElement, id: string): Promise<() => void> {
   const stash = await db.getStash(id);
   if (!stash) {
-    root.append(h('div', { class: 'page' }, h('p', { class: 'empty' }, 'Stash not found.'), h('a', { class: 'btn', href: '#/stashes' }, 'Back')));
+    root.append(h('div', { class: 'page' }, h('p', { class: 'empty' }, 'Stash not found.'), h('a', { class: 'btn', href: '#/library?tab=stashes' }, 'Back')));
     return () => {};
   }
   const [saves, books] = await Promise.all([db.savesOfStash(id), db.listBooks()]);
@@ -75,7 +76,7 @@ export async function renderStash(root: HTMLElement, id: string): Promise<() => 
     if (!(await confirmSheet('Delete stash?', `“${stash.name}” will be deleted. The ideas stay in your books.`, 'Delete'))) return;
     await db.deleteStash(id);
     toast('Stash deleted');
-    location.hash = '#/stashes';
+    location.hash = '#/library?tab=stashes';
   };
 
   const list = h('div', { class: 'saved-list' });
@@ -112,12 +113,12 @@ export async function renderStash(root: HTMLElement, id: string): Promise<() => 
     h(
       'div',
       { class: 'page' },
-      h('a', { class: 'back', href: '#/stashes' }, icon('back'), 'Stashes'),
+      h('a', { class: 'back', href: '#/library?tab=stashes' }, icon('back'), 'Stashes'),
       h('header', { class: 'page-head' }, h('h1', {}, `${stash.emoji} ${stash.name}`), h('p', { class: 'muted' }, plural(ideas.length, 'idea'))),
       h(
         'div',
         { class: 'row wrap' },
-        ideas.length ? h('a', { class: 'btn primary', href: `#/feed?stash=${id}` }, icon('play', true), ' Swipe') : null,
+        ideas.length ? h('a', { class: 'btn primary', href: `#/feed?stash=${id}` }, icon('play', true), ' Read') : null,
         ideas.length ? h('button', { class: 'btn', onclick: exportMd }, icon('download'), ' Export .md') : null,
         h('button', { class: 'btn', onclick: rename }, icon('edit'), ' Edit'),
         h('button', { class: 'btn danger', onclick: remove }, icon('trash'), ' Delete'),
