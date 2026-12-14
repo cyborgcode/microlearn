@@ -36,6 +36,8 @@ const PATHS: Record<string, string> = {
   check: '<path d="M5 12l5 5 9-10"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   play: '<path d="M7 4l13 8-13 8z"/>',
+  reels: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8h18M9 3l3 5M14.5 3l3 5"/><path d="M10 11.5v5l4.5-2.5z"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
   fire: '<path d="M12 22c4.4 0 7-2.9 7-6.8 0-3.5-2.3-5.8-4-8.2-.6 2-1.6 3.1-3 3.6.3-3.4-1-6.4-3.5-8.6.3 3.9-4.5 6.6-4.5 12.3C4 19 7 22 12 22z"/>',
   download: '<path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',

@@ -6,10 +6,9 @@ import '@fontsource/nunito/latin-700.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { h, icon } from './ui';
-import { renderFeed } from './views/feed';
 import { renderToday } from './views/today';
 import { renderExplore } from './views/explore';
-import { renderPlay } from './views/play';
+import { renderReels } from './views/reels';
 import { maintainStreak } from './rewards';
 import { closeReader } from './card';
 import { importMany, renderBook, renderLibrary } from './views/library';
@@ -24,7 +23,7 @@ const tabbar = h(
   'nav',
   { class: 'tabbar', 'aria-label': 'Main' },
   tab('#/today', 'home', 'Today'),
-  tab('#/feed', 'bulb', 'Feed'),
+  tab('#/reels', 'reels', 'Reels'),
   tab('#/explore', 'compass', 'Explore'),
   tab('#/library', 'shelf', 'Library'),
   tab('#/profile', 'profile', 'Profile'),
@@ -54,11 +53,12 @@ async function route(): Promise<void> {
   let section = parts[0] ?? 'today';
   if (section === 'stashes') section = 'library';
   if (section === 'you') section = 'profile';
+  if (section === 'feed' || section === 'play') section = 'reels'; // old links
   if (section === 'library' && (params.get('tab') === 'stashes' || parts[0] === 'stashes')) params.set('tab', 'stashes');
   document.body.dataset.view = section;
   for (const a of tabbar.querySelectorAll('a')) {
     const t = a.getAttribute('data-tab');
-    const active = t === section || (t === 'feed' && section === 'play') || (t === 'library' && (section === 'book' || section === 'stash'));
+    const active = t === section || (t === 'library' && (section === 'book' || section === 'stash'));
     a.classList.toggle('on', active);
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -70,9 +70,8 @@ async function route(): Promise<void> {
     else if (section === 'book') c = await renderBook(root, parts[1]);
     else if (section === 'stash') c = await renderStash(root, parts[1]);
     else if (section === 'profile') c = await renderProfile(root);
-    else if (section === 'feed') c = await renderFeed(root, params);
     else if (section === 'explore') c = await renderExplore(root);
-    else if (section === 'play') c = await renderPlay(root, params);
+    else if (section === 'reels') c = await renderReels(root, params);
     else c = await renderToday(root);
     window.scrollTo(0, 0);
   } catch (e) {

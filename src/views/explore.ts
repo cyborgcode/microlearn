@@ -54,7 +54,7 @@ export async function renderExplore(root: HTMLElement): Promise<() => void> {
       ...TOPICS.filter((tp) => counts.get(tp)).map((tp) =>
         h(
           'a',
-          { class: 'topic', href: `#/feed?topic=${tp}` },
+          { class: 'topic', href: `#/reels?topic=${tp}` },
           h('div', { class: 'art', html: illustration(`topic-${tp}`, tp) }),
           h('div', { class: 'topic-label' }, h('b', {}, `${TOPIC_EMOJI[tp]} ${tp}`), h('small', {}, plural(counts.get(tp) ?? 0, 'idea'))),
         ),

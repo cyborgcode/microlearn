@@ -65,7 +65,7 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
   }
 
   page.append(
-    h('a', { class: 'pillbtn solid big swipe-cta', href: '#/play?from=today' }, icon('play', true), ' Start swiping'),
+    h('a', { class: 'pillbtn solid big swipe-cta', href: '#/reels' }, icon('reels'), ' Watch reels'),
   );
 
   // Goal + streak strip
@@ -75,7 +75,7 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
   page.append(
     h(
       'a',
-      { class: 'goal', href: '#/feed' },
+      { class: 'goal', href: '#/reels' },
       h('div', { class: 'goal-fire' }, icon('fire', true), h('b', {}, String(s))),
       h('div', { class: 'grow' }, h('b', {}, todayCount >= settings.dailyGoal ? 'Daily goal done 🎉' : `${todayCount} of ${settings.dailyGoal} ideas today`), h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` }))),
       icon('back'),
@@ -89,7 +89,7 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
   });
   if (due.length) {
     page.append(
-      h('a', { class: 'review-banner', href: '#/feed?review=1' }, h('span', { class: 'emoji' }, '🔁'), h('div', { class: 'grow' }, h('b', {}, `${plural(due.length, 'idea')} to review`), h('small', {}, 'Quick recall keeps them in memory.')), icon('back')),
+      h('a', { class: 'review-banner', href: '#/reels?review=1' }, h('span', { class: 'emoji' }, '🔁'), h('div', { class: 'grow' }, h('b', {}, `${plural(due.length, 'idea')} to review`), h('small', {}, 'Quick recall keeps them in memory.')), icon('back')),
     );
   }
 
@@ -104,7 +104,7 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
       return n < 2;
     })
     .slice(0, 10);
-  page.append(carousel('Picks for you', picks.map((i) => miniCard(i, ctx)), { href: '#/feed', label: 'See all' }) ?? h('span'));
+  page.append(carousel('Picks for you', picks.map((i) => miniCard(i, ctx)), { href: '#/reels', label: 'See all' }) ?? h('span'));
 
   // Continue: books with progress
   const byBook = new Map<string, { read: number; total: number }>();
@@ -123,7 +123,7 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
         const r = byBook.get(b.id) ?? { read: 0, total: 0 };
         return h(
           'a',
-          { class: 'bcard', href: `#/feed?book=${b.id}` },
+          { class: 'bcard', href: `#/reels?book=${b.id}` },
           cover(b, 'md'),
           h('b', {}, b.title),
           h('div', { class: 'bar' }, h('i', { style: `width:${r.total ? Math.round((r.read / r.total) * 100) : 0}%` })),
