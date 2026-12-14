@@ -1,9 +1,11 @@
 import * as db from '../db';
 import { buildQueue, type FeedItem } from '../feed';
-import { ideaCard, loadCtx, topic } from '../card';
+import { ideaCard, loadCtx, quizCard, recordRead, topic } from '../card';
+import { makeQuiz } from '../quiz';
+import { statusChip } from '../status';
 import { TOPICS, TOPIC_EMOJI } from '../topics';
-import type { Idea, Progress } from '../types';
-import { h, icon, sheet, toast } from '../ui';
+import type { Idea } from '../types';
+import { h, icon, sheet } from '../ui';
 import { pickAndImport } from './library';
 
 const BATCH = 6;
@@ -53,11 +55,13 @@ export async function renderFeed(root: HTMLElement, params: URLSearchParams): Pr
     );
   };
   const filterBtn = h('button', { class: 'roundbtn', 'aria-label': 'Filter feed', onclick: openFilter }, icon('sliders'));
+  const playHref = `#/play${location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''}`;
+  const actions = h('div', { class: 'row' }, ctx.books.size ? statusChip() : null, h('a', { class: 'roundbtn', href: playHref, 'aria-label': 'Full-screen mode' }, icon('play', true)), filterBtn);
 
   const label = book ? ctx.books.get(book)?.title : stash ? stashes.find((s) => s.id === stash)?.name : tpc ? tpc : reviewOnly ? 'Due for review' : '';
   const list = h('div', { class: 'cards' });
   root.append(
-    h('div', { class: 'page', style: `--fs:${settings.fontScale}` }, pageHeader('Feed', filterBtn), label ? h('a', { class: 'filter-chip', href: '#/feed', 'aria-label': `Clear filter ${label}` }, label, icon('x')) : null, list),
+    h('div', { class: 'page', style: `--fs:${settings.fontScale}` }, pageHeader('Feed', actions), label ? h('a', { class: 'filter-chip', href: '#/feed', 'aria-label': `Clear filter ${label}` }, label, icon('x')) : null, list),
   );
 
   if (!ctx.books.size) {
@@ -86,6 +90,7 @@ export async function renderFeed(root: HTMLElement, params: URLSearchParams): Pr
   // ----- rendering + read tracking (a card counts as read after 1.5s mostly in view) -----
   const seen = new Set<string>();
   let rendered = 0;
+  let shown = 0;
   const timers = new Map<Element, number>();
   const sentinel = h('div', { class: 'sentinel' });
 
@@ -95,6 +100,12 @@ export async function renderFeed(root: HTMLElement, params: URLSearchParams): Pr
       const c = ideaCard(item.idea, ctx, { review: item.review });
       list.insertBefore(c, sentinel);
       cardIO.observe(c);
+      // Every 7th card, a quick quiz on something already read.
+      if (++shown % 7 === 0) {
+        const pool = ideasAll.filter((i) => !i.hidden && (ctx.progress.get(i.id)?.seenCount ?? 0) > 0);
+        const q = pool.length >= 3 ? makeQuiz(pool[Math.floor(Math.random() * pool.length)], pool) : null;
+        if (q) list.insertBefore(quizCard(q, ctx), sentinel);
+      }
     }
     rendered += next.length;
     if (rendered >= queue.length) {
@@ -110,12 +121,10 @@ export async function renderFeed(root: HTMLElement, params: URLSearchParams): Pr
         if (en.isIntersecting && !seen.has(id)) {
           timers.set(
             en.target,
-            window.setTimeout(async () => {
+            window.setTimeout(() => {
               seen.add(id);
               const idea = ideaMap.get(id);
-              const pr: Progress = await db.markSeen(id, idea ? topic(idea) : undefined);
-              ctx.progress.set(id, pr);
-              if (((await db.activity()).get(db.today()) ?? 0) === settings.dailyGoal) toast('🎉 Daily goal reached!');
+              if (idea) recordRead(idea, ctx);
             }, 1500),
           );
         } else clearTimeout(timers.get(en.target));

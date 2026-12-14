@@ -9,6 +9,8 @@ import { h, icon } from './ui';
 import { renderFeed } from './views/feed';
 import { renderToday } from './views/today';
 import { renderExplore } from './views/explore';
+import { renderPlay } from './views/play';
+import { maintainStreak } from './rewards';
 import { closeReader } from './card';
 import { importMany, renderBook, renderLibrary } from './views/library';
 import { renderStash, renderStashes } from './views/stashes';
@@ -56,7 +58,7 @@ async function route(): Promise<void> {
   document.body.dataset.view = section;
   for (const a of tabbar.querySelectorAll('a')) {
     const t = a.getAttribute('data-tab');
-    const active = t === section || (t === 'library' && (section === 'book' || section === 'stash'));
+    const active = t === section || (t === 'feed' && section === 'play') || (t === 'library' && (section === 'book' || section === 'stash'));
     a.classList.toggle('on', active);
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -70,6 +72,7 @@ async function route(): Promise<void> {
     else if (section === 'profile') c = await renderProfile(root);
     else if (section === 'feed') c = await renderFeed(root, params);
     else if (section === 'explore') c = await renderExplore(root);
+    else if (section === 'play') c = await renderPlay(root, params);
     else c = await renderToday(root);
     window.scrollTo(0, 0);
   } catch (e) {
@@ -82,7 +85,7 @@ async function route(): Promise<void> {
 }
 
 window.addEventListener('hashchange', route);
-route();
+maintainStreak().finally(route);
 
 // Opening .epub/.pdf files with the installed app (File Handling API).
 const lq = (window as any).launchQueue;

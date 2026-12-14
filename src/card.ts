@@ -4,7 +4,9 @@ import { openMoreSheet, openSaveSheet, shareIdea } from './actions';
 import { paragraphsOf } from './extract';
 import { topicOf, type Topic } from './topics';
 import type { Book, Idea, Progress } from './types';
-import { h, icon, plural } from './ui';
+import { h, icon, plural, toast } from './ui';
+import { award, confetti, haptic, isGolden } from './rewards';
+import type { Quiz } from './quiz';
 
 /** Shared state for every card on screen, so like/save stay in sync everywhere. */
 export interface Ctx {
@@ -16,6 +18,25 @@ export interface Ctx {
 export async function loadCtx(): Promise<Ctx> {
   const [books, progress, saves] = await Promise.all([db.listBooks(), db.allProgress(), db.allSaves()]);
   return { books: new Map(books.map((b) => [b.id, b])), progress, saved: new Set(saves.map((s) => s.ideaId)) };
+}
+
+/** Count an idea as read: progress, activity, XP (with combo/golden), daily-goal celebration. */
+export async function recordRead(idea: Idea, ctx: Ctx): Promise<void> {
+  const pr = await db.markSeen(idea.id, topic(idea));
+  ctx.progress.set(idea.id, pr);
+  const golden = isGolden(idea.id);
+  if (golden && pr.seenCount === 1) {
+    haptic([15, 30, 15]);
+    toast('✨ Golden idea, double XP!');
+  }
+  await award('read', { golden: golden && pr.seenCount === 1 });
+  const [count, settings] = await Promise.all([db.activity().then((a) => a.get(db.today()) ?? 0), db.getSettings()]);
+  if (count === settings.dailyGoal) {
+    confetti();
+    haptic([30, 50, 30]);
+    toast('🎉 Daily goal reached!', 2600);
+    award('goal', { silent: true });
+  }
 }
 
 export const topic = (i: Idea): Topic => (i.topic as Topic) ?? topicOf(`${i.title} ${i.text}`);
@@ -39,16 +60,17 @@ function syncAll(id: string, kind: 'like' | 'save', on: boolean) {
 export async function toggleLike(idea: Idea, ctx: Ctx, force = false): Promise<void> {
   if (force && ctx.progress.get(idea.id)?.liked) return;
   const liked = await db.toggleLike(idea.id);
+  if (liked) haptic(12);
   ctx.progress.set(idea.id, await db.getProgress(idea.id));
   syncAll(idea.id, 'like', liked);
 }
 
-function likeBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
+export function likeBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
   const on = !!ctx.progress.get(idea.id)?.liked;
   return h('button', { class: `ibtn${on ? ' on' : ''}`, 'data-like': idea.id, 'aria-label': 'Like', 'aria-pressed': String(on), onclick: (e: Event) => { e.stopPropagation(); toggleLike(idea, ctx); } }, icon('heart', on));
 }
 
-function saveBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
+export function saveBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
   const on = ctx.saved.has(idea.id);
   return h(
     'button',
@@ -59,7 +81,9 @@ function saveBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
       'aria-pressed': String(on),
       onclick: async (e: Event) => {
         e.stopPropagation();
+        const was = ctx.saved.has(idea.id);
         const saved = await openSaveSheet(idea);
+        if (saved && !was) award('save');
         if (saved) ctx.saved.add(idea.id);
         else ctx.saved.delete(idea.id);
         syncAll(idea.id, 'save', saved);
@@ -69,11 +93,11 @@ function saveBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
   );
 }
 
-function shareBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
+export function shareBtn(idea: Idea, ctx: Ctx): HTMLButtonElement {
   return h('button', { class: 'ibtn', 'aria-label': 'Share', onclick: (e: Event) => { e.stopPropagation(); shareIdea(idea, ctx.books.get(idea.bookId)); } }, icon('share'));
 }
 
-function heartBurst(x: number, y: number) {
+export function heartBurst(x: number, y: number) {
   const burst = h('div', { class: 'burst', style: `left:${x}px;top:${y}px` }, icon('heart', true));
   document.body.append(burst);
   setTimeout(() => burst.remove(), 800);
@@ -95,12 +119,13 @@ export function ideaCard(idea: Idea, ctx: Ctx, opts: CardOpts = {}): HTMLElement
   const body = h(
     'div',
     { class: 'icard-body' },
-    h('div', { class: 'kicker' }, opts.review ? '🔁 Review' : topic(idea)),
+    h('div', { class: 'kicker' }, opts.review ? '🔁 Review' : isGolden(idea.id) ? `✨ Golden idea · ${topic(idea)}` : topic(idea)),
     title,
     text,
     h('p', { class: 'src' }, icon('book'), h('span', {}, `${book?.title ?? 'My idea'}${idea.chapterTitle && !idea.custom ? ` · ${idea.chapterTitle}` : ''}`)),
   );
-  const card = h('article', { class: `icard${opts.review ? ' review' : ''}`, 'data-id': idea.id }, pic, body);
+  const golden = isGolden(idea.id);
+  const card = h('article', { class: `icard${opts.review ? ' review' : ''}${golden ? ' golden' : ''}`, 'data-id': idea.id }, pic, body);
 
   const actions = h(
     'div',
@@ -131,6 +156,7 @@ export function ideaCard(idea: Idea, ctx: Ctx, opts: CardOpts = {}): HTMLElement
       const pr = db.review(ctx.progress.get(idea.id) ?? (await db.getProgress(idea.id)), remembered);
       await db.saveProgress(pr);
       await db.markReviewed();
+      if (remembered) award('review');
       ctx.progress.set(idea.id, pr);
       ctl.replaceChildren(h('p', { class: 'note' }, remembered ? `Nice! Next review in ${plural(pr.interval!, 'day')}.` : 'No worries, you’ll see it again tomorrow.'));
       opts.onReviewed?.();
@@ -186,6 +212,7 @@ export async function openReader(idea: Idea, ctx: Ctx): Promise<void> {
   const book = ctx.books.get(idea.bookId);
   const chapter = idea.custom ? undefined : await db.getChapter(idea.bookId, idea.chapterIndex);
   db.markFullRead();
+  award('full', { silent: true });
 
   const passage = h('div', { class: 'passage' });
   if (chapter) {
@@ -217,7 +244,9 @@ export async function openReader(idea: Idea, ctx: Ctx): Promise<void> {
   };
   const closeViaHistory = () => (history.state?.reader ? history.back() : close());
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.backdrop') && closeViaHistory();
-  const onPop = () => close();
+  const onPop = () => {
+    if (!history.state?.reader) close();
+  };
 
   const page: HTMLElement = h(
     'div',
@@ -255,4 +284,49 @@ export async function openReader(idea: Idea, ctx: Ctx): Promise<void> {
 export function closeReader(): void {
   readerOpen?.remove();
   readerOpen = null;
+}
+
+/* ---------- quiz card ---------- */
+
+export function quizCard(q: Quiz, ctx: Ctx, variant: 'card' | 'slide' = 'card'): HTMLElement {
+  const book = ctx.books.get(q.idea.bookId);
+  const blank = h('span', { class: 'blank' }, '\u2003\u2003\u2003');
+  const opts = h('div', { class: 'quiz-opts' });
+  const result = h('p', { class: 'note' }, 'Tap the missing word.');
+  let done = false;
+  for (const o of q.options) {
+    const b = h('button', { class: 'qopt' }, o);
+    b.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (done) return;
+      done = true;
+      const right = o === q.answer;
+      blank.textContent = q.answer;
+      blank.classList.add(right ? 'right' : 'wrong');
+      opts.querySelectorAll('button').forEach((x) => x.classList.add(x.textContent === q.answer ? 'right' : x === b ? 'wrong' : 'dim'));
+      if (right) {
+        haptic(20);
+        result.textContent = 'Correct! 🎯';
+        await award('quiz');
+      } else {
+        haptic([40, 40, 40]);
+        result.textContent = `It was “${q.answer}”. It’ll come back.`;
+        const p = await db.getProgress(q.idea.id);
+        await db.saveProgress(db.review(db.schedule(p), false));
+      }
+    });
+    opts.append(b);
+  }
+  const body = h(
+    'div',
+    { class: variant === 'card' ? 'icard-body' : 'slide-body' },
+    h('div', { class: 'kicker' }, '🧩 Quick recall'),
+    h('h2', { class: variant === 'card' ? 'icard-title' : 'slide-title' }, 'Fill the gap'),
+    h('p', { class: variant === 'card' ? 'icard-text' : 'slide-text' }, q.before, blank, q.after),
+    opts,
+    result,
+    h('p', { class: 'src' }, icon('book'), h('span', {}, `${book?.title ?? ''} · ${q.idea.title}`)),
+  );
+  if (variant === 'slide') return body;
+  return h('article', { class: 'icard quiz' }, body);
 }

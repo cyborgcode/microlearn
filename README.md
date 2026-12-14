@@ -15,7 +15,13 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 - **Explore:** search across all ideas in all books, and browse by topic, quotes, key points or book.
 - **Library:** books (with per-chapter idea lists, your own ideas, edit and delete) and **Stashes** (collections, exportable as Markdown).
 - **Spaced review:** liked and saved ideas return as review cards: recall, reveal, then answer *Forgot* or *I remembered*. The interval grows as $I_{n} = I_{n-1}\cdot EF$ (ease factor $EF$ starts at 2.5, as in SM-2).
-- **Profile:** a **Learning Map** radar of ideas read per topic (Today / 7 days / 30 days / All), stats (ideas read, full reads, reviews), streak, and a 14-day chart. Settings and data tools are behind the gear button.
+- **Stories:** a row of rings on Today ("For you" plus one per book). Tap one for full-screen stories with progress bars. Tap right for next and left for back, hold to pause, swipe sideways to change book, swipe down to close. Rings stay coloured until you've seen them today.
+- **Play mode:** a full-screen vertical swipe feed (▶ on Today or Feed). It has full-bleed pictures, a like/save/share rail, double-tap to like, and arrow keys on desktop. A *Fill the gap* quiz appears every few slides.
+- **XP and levels:** reading earns 10 XP, a full read 15, a review or right quiz answer 20, a save 5, and hitting your daily goal 50. Level $L$ needs $T(L)=25L(L+1)$ XP in total.
+- **Combos:** reading ideas within 25 s of each other builds a multiplier up to $\times 3$, shown in the status chip.
+- **Golden ideas:** about 1 in 12 cards is golden and earns triple XP.
+- **Badges and streak freezes:** 14 badges to unlock. Every 7-day streak earns a freeze (hold up to 2), which is used automatically if you miss a day.
+- **Profile:** your level and XP bar, a **Learning Map** radar of ideas read per topic (Today / 7 days / 30 days / All), stats (ideas read, full reads, reviews), streak, and a 14-day chart, freezes and badges. Settings and data tools are behind the gear button.
 - **Private and offline:** everything is stored in IndexedDB, and fonts are bundled. There's JSON backup and restore, and the app works with no connection after the first visit.
 
 ## Develop
@@ -52,7 +58,10 @@ Routing uses `#/…` URLs, so no rewrite rules are needed. On a phone, open the 
 | `src/db.ts` | IndexedDB storage, review scheduling, backup |
 | `src/topics.ts`, `src/art.ts` | Topic tagging and generated illustrations |
 | `src/card.ts` | Idea card, mini card and full-screen reader |
-| `src/views/` | Today, Feed, Explore, Library/Book/Stashes, Profile |
+| `src/rewards.ts`, `src/levels.ts` | XP, levels, combos, golden ideas, badges, streak freezes |
+| `src/quiz.ts` | *Fill the gap* quiz builder (pure, unit tested) |
+| `src/stories.ts`, `src/status.ts` | Story rings and viewer; streak/combo/level chip |
+| `src/views/` | Today, Feed, Play, Explore, Library/Book/Stashes, Profile |
 
 ## Limitations
 

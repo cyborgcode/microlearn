@@ -1,9 +1,9 @@
 import * as db from '../db';
-import { streak } from '../feed';
 import { TOPICS } from '../topics';
 import type { Activity, Settings } from '../types';
 import { confirmSheet, download, h, icon, sheet, toast } from '../ui';
 import { pageHeader } from './feed';
+import { BADGES, game, levelOf, streakNow } from '../rewards';
 
 let installPrompt: (Event & { prompt: () => Promise<void> }) | null = null;
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -181,7 +181,28 @@ export async function renderProfile(root: HTMLElement): Promise<() => void> {
 
   const visible = ideas.filter((i) => !i.hidden).length;
   const read = [...progress.values()].filter((p) => p.seenCount > 0).length;
-  const s = streak(act, db.today);
+  const [g, s] = await Promise.all([game(), streakNow()]);
+  const lv = levelOf(g.xp);
+  const levelCard = h(
+    'div',
+    { class: 'panel level' },
+    h('div', { class: 'lvl-badge' }, h('small', {}, 'LEVEL'), h('b', {}, String(lv.level))),
+    h(
+      'div',
+      { class: 'grow' },
+      h('b', {}, `${g.xp.toLocaleString()} XP`),
+      h('div', { class: 'bar' }, h('i', { style: `width:${Math.round((lv.into / lv.need) * 100)}%` })),
+      h('small', { class: 'muted block' }, `${(lv.need - lv.into).toLocaleString()} XP to level ${lv.level + 1} · best combo x${g.bestCombo}`),
+    ),
+  );
+  const badges = h(
+    'div',
+    { class: 'badges' },
+    ...BADGES.map((b) => {
+      const got = g.badges.includes(b.id);
+      return h('div', { class: `badge${got ? ' got' : ''}`, title: b.hint }, h('span', { class: 'emo' }, got ? b.emoji : '🔒'), h('b', {}, b.name), h('small', {}, b.hint));
+    }),
+  );
   const small = (n: number | string, label: string) => h('div', { class: 'mini' }, h('b', {}, String(n)), h('small', {}, label));
 
   root.append(
@@ -189,6 +210,7 @@ export async function renderProfile(root: HTMLElement): Promise<() => void> {
       'div',
       { class: 'page' },
       pageHeader('Profile', h('button', { class: 'roundbtn', 'aria-label': 'Settings', onclick: () => openSettings(settings, rerender) }, icon('gear'))),
+      levelCard,
       h('h2', { class: 'big-title' }, 'Learning Map'),
       mapBox,
       seg,
@@ -199,8 +221,11 @@ export async function renderProfile(root: HTMLElement): Promise<() => void> {
         { class: 'panel streak-row' },
         h('div', { class: 'goal-fire big' }, icon('fire', true), h('b', {}, String(s))),
         h('div', { class: 'grow' }, h('b', {}, `${s}-day streak`), h('small', { class: 'muted block' }, `Goal: ${settings.dailyGoal} ideas a day`)),
+        h('div', { class: 'freeze', title: 'Streak freezes protect your streak if you miss a day. You earn one every 7 days (max 2).' }, h('span', {}, '🧊'), h('b', {}, `${g.freezes}`), h('small', {}, 'freezes')),
       ),
       h('div', { class: 'panel' }, h('h3', {}, 'Last 14 days'), bars),
+      h('h2', { class: 'big-title' }, `Badges ${g.badges.length}/${BADGES.length}`),
+      badges,
       h('div', { class: 'minis' }, small(books.length, 'Books'), small(visible, 'Ideas'), small(saves.length, 'Saved'), small(visible ? `${Math.round((read / visible) * 100)}%` : '0%', 'Explored')),
     ),
   );

@@ -258,6 +258,7 @@ export async function exportBackup(): Promise<object> {
     activity: await d.getAll('activity'),
     customIdeas: (await d.getAll('ideas')).filter((i) => i.custom),
     settings: await getSettings(),
+    game: await d.get('kv', 'game'),
   };
 }
 
@@ -272,6 +273,7 @@ export async function importBackup(data: any): Promise<void> {
   for (const a of data.activity ?? []) ops.push(tx.objectStore('activity').put(a));
   for (const i of data.customIdeas ?? []) ops.push(tx.objectStore('ideas').put(i));
   if (data.settings) ops.push(tx.objectStore('kv').put(data.settings, 'settings'));
+  if (data.game) ops.push(tx.objectStore('kv').put(data.game, 'game'));
   await Promise.all([...ops, tx.done]);
 }
 

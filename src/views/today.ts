@@ -5,6 +5,8 @@ import { hash } from '../importer';
 import type { Idea } from '../types';
 import { cover, h, icon, plural } from '../ui';
 import { emptyLibrary, pageHeader } from './feed';
+import { statusChip } from '../status';
+import { buildGroups, storiesRow } from '../stories';
 
 /** One featured idea per day: stable for the whole day, prefers strong unseen ideas. */
 async function ideaOfTheDay(ideas: Idea[], seen: (i: Idea) => boolean): Promise<Idea | undefined> {
@@ -39,11 +41,14 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
   const [ctx, ideas, act, settings, saves] = await Promise.all([loadCtx(), db.allIdeas(), db.activity(), db.getSettings(), db.allSaves()]);
   const page = h('div', { class: 'page' });
   root.append(page);
-  page.append(pageHeader('Today’s Idea', null, 'A new idea from your books every day.'));
+  page.append(pageHeader('Today’s Idea', ctx.books.size ? statusChip() : null, 'A new idea from your books every day.'));
   if (!ctx.books.size) {
     page.append(emptyLibrary());
     return () => {};
   }
+  const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+  const row = storiesRow(buildGroups(ideas, ctx), ctx, rerender);
+  if (row) page.append(row);
 
   const seen = (i: Idea) => (ctx.progress.get(i.id)?.seenCount ?? 0) > 0;
   const featured = await ideaOfTheDay(ideas, seen);
@@ -58,6 +63,10 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
       ),
     );
   }
+
+  page.append(
+    h('a', { class: 'pillbtn solid big swipe-cta', href: '#/play?from=today' }, icon('play', true), ' Start swiping'),
+  );
 
   // Goal + streak strip
   const todayCount = act.get(db.today()) ?? 0;
