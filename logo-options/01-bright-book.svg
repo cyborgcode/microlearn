@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc861"/><stop offset="1" stop-color="#ff7a59"/></linearGradient>
+<linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2350"/><stop offset=".6" stop-color="#7a3b55"/><stop offset="1" stop-color="#ff7a59"/></linearGradient>
+<linearGradient id="vp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d5b57"/><stop offset="1" stop-color="#0c2423"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#ffc861" stop-opacity=".55"/><stop offset="1" stop-color="#ffc861" stop-opacity="0"/></radialGradient>
+<clipPath id="sq"><rect width="512" height="512" rx="112"/></clipPath></defs><g clip-path="url(#sq)"><rect width="512" height="512" fill="#17130f"/><circle cx="256" cy="220" r="190" fill="url(#glow)"/>
+    <path d="M256 84a132 132 0 0 0-78 238c14 11 22 26 22 42v14h112v-14c0-16 8-31 22-42A132 132 0 0 0 256 84z" fill="#ffc861"/>
+    <path d="M256 296c-20-16-48-22-78-18v-86c30-4 58 2 78 18 20-16 48-22 78-18v86c-30-4-58 2-78 18z" fill="#17130f"/>
+    <rect x="200" y="392" width="112" height="22" rx="11" fill="#f6efe3"/><rect x="216" y="424" width="80" height="20" rx="10" fill="#f6efe3" opacity=".7"/></g></svg>
