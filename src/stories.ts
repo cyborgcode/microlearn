@@ -4,8 +4,18 @@
  * swipe down to close, swipe sideways to jump between books.
  */
 import { art, likeBtn, openReader, recordRead, saveBtn, shareBtn, topic, type Ctx } from './card';
+import { illustration } from './art';
+import type { Topic } from './topics';
 import type { Idea } from './types';
-import { cover, h, icon } from './ui';
+import { h, icon } from './ui';
+
+/** A book's ring picture: seeded by the book and drawn in its most common topic. */
+function bookArt(bookId: string, pool: Idea[]): HTMLElement {
+  const counts = new Map<Topic, number>();
+  for (const i of pool) counts.set(topic(i), (counts.get(topic(i)) ?? 0) + 1);
+  const main = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  return h('div', { class: 'art', html: illustration(bookId, main) });
+}
 
 export interface StoryGroup {
   id: string;
@@ -33,7 +43,7 @@ export function buildGroups(ideas: Idea[], ctx: Ctx): StoryGroup[] {
   for (const b of ctx.books.values()) {
     const pool = visible.filter((i) => i.bookId === b.id);
     if (!pool.length) continue;
-    groups.push({ id: b.id, name: b.title, avatar: cover(b, 'md'), ideas: pickFor(pool), fresh: pool.some((i) => !seen(i)) });
+    groups.push({ id: b.id, name: b.title, avatar: bookArt(b.id, pool), ideas: pickFor(pool), fresh: pool.some((i) => !seen(i)) });
   }
   return groups.sort((a, b) => Number(b.fresh) - Number(a.fresh));
 }
