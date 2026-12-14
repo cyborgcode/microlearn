@@ -1,1 +1,73 @@
-# microlearn
+# Microlearn
+
+Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
+**full-screen swipe feed**. It's an installable, offline-first PWA, and your books never leave your device.
+
+## Features
+
+- **Bring your own books:** EPUB, PDF (with selectable text), TXT and Markdown. Import with the file picker, drag and drop, or by opening a file with the installed app.
+- **Automatic idea extraction, all on device:** each chapter is scored with TF-IDF keyword weights plus heuristics. You get 💡 ideas (1–4 sentence passages with a headline), ❝ attributed quotes, and ☰ key-point lists. Front and back matter is skipped.
+- **Topics:** each idea is tagged locally as Mind, Learning, Productivity, Health, Science, History, Money or Relationships.
+- **Illustrations:** every card gets a generated poster-style picture (hills, sea, peaks, planets, dunes, columns, forest), seeded by the idea so it never changes. They're made on the device; no image files or downloads.
+- **Pictures that match the idea:** a constellation in each sky shows what the idea is about. There are 14 symbols, such as a lightbulb for insight, an hourglass for time, a target for focus, a heart for relationships and a loop for habits and memory. Pairing a picture with the words helps you remember the idea.
+- **Living pictures:** stars twinkle, clouds drift, the sun breathes and full-screen pictures slowly push in. Motion only runs while a picture is on screen, and it is off when your device asks for reduced motion.
+- **Rare scenes and the Gallery:** about $1$ in $9$ pictures is a rare scene (aurora, comet, rainbow or nebula, lanterns) marked ✦. The first time you find one you get $+25$ XP. Collect all $7 \times 5 = 35$ scenes in **Profile → Gallery**.
+- **Today:** one featured idea per day, your goal and streak, reviews due, picks for you, your books, and recently saved ideas.
+- **Feed:** a scrolling list of cards. A filter button lets you pick by topic, book, stash or ideas due for review. Double-tap a picture to like it.
+- **Reader:** a full-screen page with the picture, a highlighted "Key idea" box, and the surrounding passage from the book, with an option to read the whole chapter.
+- **Explore:** search across all ideas in all books, and browse by topic, quotes, key points or book.
+- **Library:** books (with per-chapter idea lists, your own ideas, edit and delete) and **Stashes** (collections, exportable as Markdown).
+- **Spaced review:** liked and saved ideas return as review cards: recall, reveal, then answer *Forgot* or *I remembered*. The interval grows as $I_{n} = I_{n-1}\cdot EF$ (ease factor $EF$ starts at 2.5, as in SM-2).
+- **Stories:** a row of rings on Today ("For you" plus one per book). Tap one for full-screen stories with progress bars. Tap right for next and left for back, hold to pause, swipe sideways to change book, swipe down to close. Rings stay coloured until you've seen them today.
+- **Play mode:** a full-screen vertical swipe feed (▶ on Today or Feed). It has full-bleed pictures, a like/save/share rail, double-tap to like, and arrow keys on desktop. A *Fill the gap* quiz appears every few slides.
+- **XP and levels:** reading earns 10 XP, a full read 15, a review or right quiz answer 20, a save 5, and hitting your daily goal 50. Level $L$ needs $T(L)=25L(L+1)$ XP in total.
+- **Combos:** reading ideas within 25 s of each other builds a multiplier up to $\times 3$, shown in the status chip.
+- **Golden ideas:** about 1 in 12 cards is golden and earns triple XP.
+- **Badges and streak freezes:** 14 badges to unlock. Every 7-day streak earns a freeze (hold up to 2), which is used automatically if you miss a day.
+- **Profile:** your level and XP bar, a **Learning Map** radar of ideas read per topic (Today / 7 days / 30 days / All), stats (ideas read, full reads, reviews), streak, and a 14-day chart, freezes and badges. Settings and data tools are behind the gear button.
+- **Private and offline:** everything is stored in IndexedDB, and fonts are bundled. There's JSON backup and restore, and the app works with no connection after the first visit.
+
+## Develop
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # unit tests (extractor + feed ordering)
+npm run build      # typecheck + production build in dist/
+npm run preview    # serve the production build (service worker enabled)
+```
+
+## Deploy on Vercel
+
+1. In Vercel, choose **Add New → Project** and import this GitHub repository.
+2. Leave the settings as detected. `vercel.json` already sets the framework (Vite), `npm ci`, `npm run build` and the `dist` output folder.
+3. Deploy. Every push to the production branch redeploys, and other branches get preview URLs.
+
+`vercel.json` also sets:
+- **Caching:** hashed `assets/` files are cached for a year. `sw.js`, `index.html` and the manifest are always revalidated, so installed apps pick up new versions (the service worker updates itself).
+- **Security headers:** a strict Content-Security-Policy (the app only loads its own files and makes no outside requests), `nosniff`, `no-referrer` and a Permissions-Policy.
+
+`npm run preview` serves the same security headers, so you can test them locally before deploying.
+
+Routing uses `#/…` URLs, so no rewrite rules are needed. On a phone, open the Vercel URL and use **Add to Home Screen** (or the **Install app** button under **You**) to install it.
+
+## Project layout
+
+| Path | What it does |
+|---|---|
+| `src/parsers/` | EPUB (JSZip + DOMParser), PDF (pdf.js: headers/footers removed, paragraphs rebuilt, outline → chapters), TXT/MD |
+| `src/extract.ts` | Idea extraction (pure functions, unit tested) |
+| `src/feed.ts` | Feed ordering, review mixing, streaks (pure, unit tested) |
+| `src/db.ts` | IndexedDB storage, review scheduling, backup |
+| `src/topics.ts`, `src/art.ts` | Topic tagging; generated illustrations, idea motifs, rare scenes (pure, unit tested) |
+| `src/card.ts` | Idea card, mini card and full-screen reader |
+| `src/rewards.ts`, `src/levels.ts` | XP, levels, combos, golden ideas, badges, streak freezes |
+| `src/quiz.ts` | *Fill the gap* quiz builder (pure, unit tested) |
+| `src/stories.ts`, `src/status.ts` | Story rings and viewer; streak/combo/level chip |
+| `src/views/` | Today, Feed, Play, Explore, Library/Book/Stashes, Profile |
+
+## Limitations
+
+- Scanned PDFs (images without a text layer) aren't supported, because there's no OCR.
+- DRM-protected ebooks can't be read. Use DRM-free files.
+- Extraction is heuristic, not AI. Use *Edit* or *Hide* on a card to curate, and "Ideas per chapter" in **You → Settings** to get more or fewer cards.
