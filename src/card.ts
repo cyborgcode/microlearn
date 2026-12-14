@@ -1,11 +1,11 @@
 import * as db from './db';
-import { illustration } from './art';
+import { illustration, motifOverlay, sceneInfo } from './art';
 import { openMoreSheet, openSaveSheet, shareIdea } from './actions';
 import { paragraphsOf } from './extract';
 import { topicOf, type Topic } from './topics';
 import type { Book, Idea, Progress } from './types';
 import { h, icon, plural, toast } from './ui';
-import { award, confetti, haptic, isGolden } from './rewards';
+import { award, collectScene, confetti, haptic, isGolden } from './rewards';
 import type { Quiz } from './quiz';
 
 /** Shared state for every card on screen, so like/save stay in sync everywhere. */
@@ -30,6 +30,7 @@ export async function recordRead(idea: Idea, ctx: Ctx): Promise<void> {
     toast('✨ Golden idea, double XP!');
   }
   await award('read', { golden: golden && pr.seenCount === 1 });
+  await collectScene(sceneOf(idea));
   const [count, settings] = await Promise.all([db.activity().then((a) => a.get(db.today()) ?? 0), db.getSettings()]);
   if (count === settings.dailyGoal) {
     confetti();
@@ -43,8 +44,36 @@ export const topic = (i: Idea): Topic => (i.topic as Topic) ?? topicOf(`${i.titl
 
 const KIND_BOX: Record<string, string> = { idea: 'Key idea', quote: 'Quote', list: 'Key points' };
 
-export function art(idea: Idea, cls = 'art'): HTMLElement {
-  return h('div', { class: cls, html: illustration(idea.id, topic(idea)) });
+/** Run the picture's motion only while it is on screen, so off-screen cards cost nothing. */
+let liveObserver: IntersectionObserver | null = null;
+export function observeLive(el: Element): void {
+  if (typeof IntersectionObserver === 'undefined') return el.classList.add('live');
+  liveObserver ??= new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.target.classList.toggle('live', e.isIntersecting)),
+    { threshold: 0.3 },
+  );
+  liveObserver.observe(el);
+}
+
+export const sceneOf = (idea: Idea) => sceneInfo(idea.id, topic(idea), idea.text, idea.title);
+
+/**
+ * The idea's picture. `small` leaves out the motif and rare chip (story rings).
+ * Tall pictures (Play, Stories, the Today hero) crop the sky's edges, so their
+ * motif is drawn as a separate centred layer instead.
+ */
+export function art(idea: Idea, cls = 'art', opts: { small?: boolean; tall?: boolean } = {}): HTMLElement {
+  const info = sceneOf(idea);
+  const small = !!opts.small;
+  const tall = !small && (opts.tall || /slide-art|st-art/.test(cls));
+  const el = h('div', {
+    class: cls,
+    html: illustration(idea.id, topic(idea), { text: idea.text, title: idea.title, motif: !small && !tall }) + (tall ? motifOverlay(idea.id, info.motif) : ''),
+    title: small ? undefined : info.name,
+  });
+  if (info.rare && !small) el.append(h('span', { class: 'rare-chip' }, '✦ Rare scene'));
+  if (!small) observeLive(el);
+  return el;
 }
 
 /* ---------- like / save buttons that stay in sync across cards ---------- */

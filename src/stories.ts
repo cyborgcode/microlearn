@@ -14,7 +14,7 @@ function bookArt(bookId: string, pool: Idea[]): HTMLElement {
   const counts = new Map<Topic, number>();
   for (const i of pool) counts.set(topic(i), (counts.get(topic(i)) ?? 0) + 1);
   const main = [...counts].sort((a, b) => b[1] - a[1])[0][0];
-  return h('div', { class: 'art', html: illustration(bookId, main) });
+  return h('div', { class: 'art', html: illustration(bookId, main, { motif: false }) });
 }
 
 export interface StoryGroup {
@@ -38,7 +38,7 @@ export function buildGroups(ideas: Idea[], ctx: Ctx): StoryGroup[] {
   };
 
   const forYou = visible.filter((i) => !seen(i)).sort((a, b) => b.score - a.score).slice(0, PER_GROUP);
-  if (forYou.length) groups.push({ id: 'foryou', name: 'For you', avatar: art(forYou[0], 'art'), ideas: forYou, fresh: true });
+  if (forYou.length) groups.push({ id: 'foryou', name: 'For you', avatar: art(forYou[0], 'art', { small: true }), ideas: forYou, fresh: true });
 
   for (const b of ctx.books.values()) {
     const pool = visible.filter((i) => i.bookId === b.id);

@@ -9,6 +9,9 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 - **Automatic idea extraction, all on device:** each chapter is scored with TF-IDF keyword weights plus heuristics. You get 💡 ideas (1–4 sentence passages with a headline), ❝ attributed quotes, and ☰ key-point lists. Front and back matter is skipped.
 - **Topics:** each idea is tagged locally as Mind, Learning, Productivity, Health, Science, History, Money or Relationships.
 - **Illustrations:** every card gets a generated poster-style picture (hills, sea, peaks, planets, dunes, columns, forest), seeded by the idea so it never changes. They're made on the device; no image files or downloads.
+- **Pictures that match the idea:** a constellation in each sky shows what the idea is about. There are 14 symbols, such as a lightbulb for insight, an hourglass for time, a target for focus, a heart for relationships and a loop for habits and memory. Pairing a picture with the words helps you remember the idea.
+- **Living pictures:** stars twinkle, clouds drift, the sun breathes and full-screen pictures slowly push in. Motion only runs while a picture is on screen, and it is off when your device asks for reduced motion.
+- **Rare scenes and the Gallery:** about $1$ in $9$ pictures is a rare scene (aurora, comet, rainbow or nebula, lanterns) marked ✦. The first time you find one you get $+25$ XP. Collect all $7 \times 5 = 35$ scenes in **Profile → Gallery**.
 - **Today:** one featured idea per day, your goal and streak, reviews due, picks for you, your books, and recently saved ideas.
 - **Feed:** a scrolling list of cards. A filter button lets you pick by topic, book, stash or ideas due for review. Double-tap a picture to like it.
 - **Reader:** a full-screen page with the picture, a highlighted "Key idea" box, and the surrounding passage from the book, with an option to read the whole chapter.
@@ -56,7 +59,7 @@ Routing uses `#/…` URLs, so no rewrite rules are needed. On a phone, open the 
 | `src/extract.ts` | Idea extraction (pure functions, unit tested) |
 | `src/feed.ts` | Feed ordering, review mixing, streaks (pure, unit tested) |
 | `src/db.ts` | IndexedDB storage, review scheduling, backup |
-| `src/topics.ts`, `src/art.ts` | Topic tagging and generated illustrations |
+| `src/topics.ts`, `src/art.ts` | Topic tagging; generated illustrations, idea motifs, rare scenes (pure, unit tested) |
 | `src/card.ts` | Idea card, mini card and full-screen reader |
 | `src/rewards.ts`, `src/levels.ts` | XP, levels, combos, golden ideas, badges, streak freezes |
 | `src/quiz.ts` | *Fill the gap* quiz builder (pure, unit tested) |

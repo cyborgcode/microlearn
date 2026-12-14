@@ -57,7 +57,7 @@ export async function renderToday(root: HTMLElement): Promise<() => void> {
       h(
         'button',
         { class: 'hero', onclick: () => openReader(featured, ctx) },
-        art(featured, 'art'),
+        art(featured, 'art', { tall: true }),
         h('div', { class: 'hero-shade' }),
         h('div', { class: 'hero-text' }, h('h2', {}, featured.title), h('span', { class: 'pillbtn ghost' }, 'See the idea')),
       ),

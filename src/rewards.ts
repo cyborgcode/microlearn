@@ -6,6 +6,7 @@
  * (50, 150, 300, 500, …), so each level takes a little longer than the last.
  */
 import * as db from './db';
+import { GALLERY_KEYS, type SceneInfo } from './art';
 import { hash } from './importer';
 import { h, toast } from './ui';
 
@@ -22,9 +23,10 @@ export interface Game {
   freezes: number;
   frozenDays: string[];
   freezeAwardedAt: number; // streak length at which the last freeze was given
+  gallery: string[]; // collected scene keys, e.g. "peaks" or "peaks:aurora"
 }
 
-const EMPTY: Game = { xp: 0, reads: 0, fullReads: 0, reviews: 0, quizRight: 0, golden: 0, saves: 0, bestCombo: 0, badges: [], freezes: 0, frozenDays: [], freezeAwardedAt: 0 };
+const EMPTY: Game = { xp: 0, reads: 0, fullReads: 0, reviews: 0, quizRight: 0, golden: 0, saves: 0, bestCombo: 0, badges: [], freezes: 0, frozenDays: [], freezeAwardedAt: 0, gallery: [] };
 
 let cache: Game | null = null;
 
@@ -77,6 +79,8 @@ export const BADGES: Badge[] = [
   { id: 'deep10', emoji: '🔎', name: 'Deep diver', hint: 'Open 10 full passages', test: (g) => g.fullReads >= 10 },
   { id: 'review10', emoji: '🔁', name: 'Memory keeper', hint: 'Do 10 reviews', test: (g) => g.reviews >= 10 },
   { id: 'saves10', emoji: '🔖', name: 'Collector', hint: 'Save 10 ideas', test: (g) => g.saves >= 10 },
+  { id: 'rare1', emoji: '🌌', name: 'Rare find', hint: 'Find a rare scene', test: (g) => g.gallery.some((k) => k.includes(':')) },
+  { id: 'gallery15', emoji: '🖼️', name: 'Art collector', hint: 'Collect 15 scenes', test: (g) => g.gallery.length >= 15 },
   { id: 'books3', emoji: '📚', name: 'Bookworm', hint: 'Add 3 books', test: (_, s) => s.books >= 3 },
 ];
 
@@ -119,8 +123,23 @@ export async function streakNow(): Promise<number> {
 
 /* ---------- awarding ---------- */
 
-export type Action = 'read' | 'full' | 'review' | 'quiz' | 'save' | 'goal';
-const BASE: Record<Action, number> = { read: 10, full: 15, review: 20, quiz: 20, save: 5, goal: 50 };
+export type Action = 'read' | 'full' | 'review' | 'quiz' | 'save' | 'goal' | 'scene';
+const BASE: Record<Action, number> = { read: 10, full: 15, review: 20, quiz: 20, save: 5, goal: 50, scene: 25 };
+
+/**
+ * Add an idea's picture to the gallery. A new rare scene is a celebrated find
+ * (+25 XP, haptic, toast); a new plain scene is added quietly.
+ */
+export async function collectScene(info: SceneInfo): Promise<void> {
+  const g = await game();
+  if (g.gallery.includes(info.key) || !GALLERY_KEYS.includes(info.key)) return;
+  g.gallery.push(info.key);
+  await persist();
+  if (!info.rare) return;
+  haptic([10, 40, 10, 40, 20]);
+  setTimeout(() => toast(`🌌 New rare scene: ${info.name} (${g.gallery.length}/${GALLERY_KEYS.length})`, 2800), 500);
+  await award('scene');
+}
 
 export async function award(action: Action, opts: { golden?: boolean; silent?: boolean } = {}): Promise<number> {
   const g = await game();

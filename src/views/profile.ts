@@ -1,4 +1,5 @@
 import * as db from '../db';
+import { GALLERY_KEYS, illustration, sceneName, type Rare, type Scene } from '../art';
 import { TOPICS } from '../topics';
 import type { Activity, Settings } from '../types';
 import { confirmSheet, download, h, icon, sheet, toast } from '../ui';
@@ -203,6 +204,25 @@ export async function renderProfile(root: HTMLElement): Promise<() => void> {
       return h('div', { class: `badge${got ? ' got' : ''}`, title: b.hint }, h('span', { class: 'emo' }, got ? b.emoji : '🔒'), h('b', {}, b.name), h('small', {}, b.hint));
     }),
   );
+  const gallery = h(
+    'div',
+    { class: 'gallery' },
+    ...GALLERY_KEYS.map((key) => {
+      const [scene, rare] = key.split(':') as [Scene, Rare | undefined];
+      if (!g.gallery.includes(key))
+        return h(
+          'button',
+          { class: `gtile locked${rare ? ' rare' : ''}`, 'aria-label': 'Not found yet', onclick: () => toast(rare ? '✦ A rare scene. Keep reading to find it.' : 'Keep reading to find this scene.') },
+          h('span', {}, '?'),
+        );
+      const name = sceneName(scene, rare ?? null);
+      return h(
+        'button',
+        { class: `gtile${rare ? ' rare' : ''}`, 'aria-label': name, title: name, onclick: () => toast(rare ? `✦ ${name}` : name) },
+        h('div', { class: 'art', html: illustration(`gallery-${key}`, 'Mind', { scene, rare: rare ?? null, motif: false }) }),
+      );
+    }),
+  );
   const small = (n: number | string, label: string) => h('div', { class: 'mini' }, h('b', {}, String(n)), h('small', {}, label));
 
   root.append(
@@ -226,6 +246,9 @@ export async function renderProfile(root: HTMLElement): Promise<() => void> {
       h('div', { class: 'panel' }, h('h3', {}, 'Last 14 days'), bars),
       h('h2', { class: 'big-title' }, `Badges ${g.badges.length}/${BADGES.length}`),
       badges,
+      h('h2', { class: 'big-title' }, `Gallery ${g.gallery.length}/${GALLERY_KEYS.length}`),
+      h('p', { class: 'muted gallery-sub' }, 'Every idea has its own picture. About 1 in 9 is a rare scene ✦ (aurora, comet, rainbow, lanterns). Read to collect them all.'),
+      gallery,
       h('div', { class: 'minis' }, small(books.length, 'Books'), small(visible, 'Ideas'), small(saves.length, 'Saved'), small(visible ? `${Math.round((read / visible) * 100)}%` : '0%', 'Explored')),
     ),
   );
