@@ -1,5 +1,5 @@
 {
-  "name": "microlearn",
+  "name": "reed",
   "version": "0.1.0",
   "description": "Deepstash-style idea cards from your own ebooks, in an Upscroll-style swipe feed. Offline PWA.",
   "scripts": {
