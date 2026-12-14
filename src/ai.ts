@@ -19,18 +19,23 @@ const KV = 'gemini';
 /** Bump to re-run cards made by an older prompt. */
 export const AI_VERSION = 1;
 const FALLBACK_MODEL = 'gemini-2.5-flash';
-const GAP_MS = 6500; // ~9 requests a minute
+const FALLBACK_LITE = 'gemini-2.5-flash-lite';
+const GAP_MS = 6500; // ~9 requests a minute, inside Flash's free-tier limit
 const MAX_CHARS = 90_000; // chapter text sent per request
 
 export interface AiConfig {
   key: string;
   model?: string;
+  /** Flash-Lite model to switch to when the main model's limit is reached. */
+  lite?: string;
   enabled: boolean;
   error?: string;
 }
 
 export interface AiStatus {
   running: boolean;
+  /** True once this run switched to Flash-Lite because Flash hit a limit. */
+  lite?: boolean;
   done: number;
   total: number;
   error?: string;
@@ -81,16 +86,26 @@ async function call(key: string, path: string, body?: unknown): Promise<any> {
   throw new ApiError(msg, res.status, retryMs);
 }
 
-/** Newest general "flash" model this key can use (fast and in the free tier). */
-export function pickModel(models: { name: string; supportedGenerationMethods?: string[] }[]): string {
+type ModelInfo = { name: string; supportedGenerationMethods?: string[] };
+
+function newest(models: ModelInfo[], re: RegExp): string | undefined {
   const ok = models
     .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
     .map((m) => m.name.replace(/^models\//, ''))
-    .filter((n) => /^gemini-\d+(\.\d+)?-flash(-\d+)?$/.test(n) || /^gemini-\d+(\.\d+)?-flash-latest$/.test(n))
-    .filter((n) => !/(lite|image|tts|live|audio|thinking|exp)/.test(n));
+    .filter((n) => re.test(n));
   const ver = (n: string) => parseFloat(n.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1] ?? '0');
   ok.sort((a, b) => ver(b) - ver(a) || a.length - b.length);
-  return ok[0] ?? FALLBACK_MODEL;
+  return ok[0];
+}
+
+/** Newest general Flash model this key can use (fast, good quality, in the free tier). */
+export function pickModel(models: ModelInfo[]): string {
+  return newest(models, /^gemini-\d+(\.\d+)?-flash(-\d+|-latest)?$/) ?? FALLBACK_MODEL;
+}
+
+/** Newest Flash-Lite model: used when Flash hits its rate or daily limit (it has more free requests). */
+export function pickLite(models: ModelInfo[]): string {
+  return newest(models, /^gemini-\d+(\.\d+)?-flash-lite(-\d+|-latest)?$/) ?? FALLBACK_LITE;
 }
 
 /** Check the key and pick a model. Throws with a readable message on a bad key. */
@@ -98,14 +113,16 @@ export async function connectAi(key: string): Promise<AiConfig> {
   key = key.trim();
   if (!key) throw new Error('Paste your Gemini API key first');
   let model = FALLBACK_MODEL;
+  let lite = FALLBACK_LITE;
   try {
     const list = await call(key, 'models?pageSize=200');
     model = pickModel(list.models ?? []);
+    lite = pickLite(list.models ?? []);
   } catch (e) {
     if (e instanceof ApiError && (e.code === 400 || e.code === 401 || e.code === 403)) throw new Error('Gemini did not accept this key');
     throw new Error(`Could not reach Gemini: ${(e as Error).message}`);
   }
-  const cfg: AiConfig = { key, model, enabled: true };
+  const cfg: AiConfig = { key, model, lite, enabled: true };
   await setAi(cfg);
   return cfg;
 }
@@ -243,8 +260,11 @@ async function work(): Promise<void> {
   }
   const jobs = [...todo.entries()].filter(([, list]) => list.some((i) => (i.ai?.v ?? 0) < AI_VERSION));
   if (!jobs.length) return emit({ running: false, done: 0, total: 0, error: undefined });
-  emit({ running: true, done: 0, total: jobs.length, error: undefined });
+  emit({ running: true, lite: false, done: 0, total: jobs.length, error: undefined });
   let done = 0;
+  // Flash first; once it reports a limit, the rest of this run uses Flash-Lite.
+  let model = cfg.model ?? FALLBACK_MODEL;
+  const lite = cfg.lite ?? FALLBACK_LITE;
   for (const [k, list] of jobs) {
     const [bookId, ci] = k.split(':');
     const chapter = await d.get('chapters', `${bookId}:${ci}`);
@@ -263,16 +283,22 @@ async function work(): Promise<void> {
     let reply: AiReply | null = null;
     for (let attempt = 0; attempt < 4 && !reply; attempt++) {
       try {
-        const res = await call(cfg.key, `models/${cfg.model ?? FALLBACK_MODEL}:generateContent`, body);
+        const res = await call(cfg.key, `models/${model}:generateContent`, body);
         const text = res?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('') ?? '';
         reply = JSON.parse(text) as AiReply;
       } catch (e) {
         if (e instanceof ApiError && e.code === 429) {
+          if (model !== lite) {
+            model = lite; // limit reached: carry on with Flash-Lite straight away
+            emit({ lite: true });
+            attempt--;
+            continue;
+          }
           await sleep(Math.max(e.retryMs, 20_000) * (attempt + 1));
           continue;
         }
         if (e instanceof ApiError && (e.code === 400 || e.code === 401 || e.code === 403 || e.code === 404)) {
-          const error = e.code === 404 ? `Model ${cfg.model} is not available` : e.message;
+          const error = e.code === 404 ? `Model ${model} is not available` : e.message;
           await setAi({ ...cfg, error });
           return emit({ running: false, error });
         }

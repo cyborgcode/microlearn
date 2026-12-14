@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_VERSION, applyReply, pickModel } from '../src/ai.ts';
+import { AI_VERSION, applyReply, pickLite, pickModel } from '../src/ai.ts';
 import type { Idea } from '../src/types.ts';
 
 const card = (id: string, extra: Partial<Idea> = {}): Idea => ({
@@ -8,11 +8,14 @@ const card = (id: string, extra: Partial<Idea> = {}): Idea => ({
   title: 'Physical function', text: 'But the performance of every physical function is a part of life.', kind: 'idea', score: 0.5, ...extra,
 });
 
-test('pickModel prefers the newest plain flash model', () => {
+test('pickModel takes the newest Flash, pickLite the newest Flash-Lite for when limits hit', () => {
   const m = (name: string) => ({ name: `models/${name}`, supportedGenerationMethods: ['generateContent'] });
-  assert.equal(pickModel([m('gemini-2.0-flash'), m('gemini-2.5-flash'), m('gemini-2.5-flash-lite'), m('gemini-2.5-pro'), m('gemini-2.5-flash-image'), { name: 'models/gemini-3-flash', supportedGenerationMethods: ['embedContent'] }]), 'gemini-2.5-flash');
+  const all = [m('gemini-2.0-flash'), m('gemini-2.5-flash'), m('gemini-2.0-flash-lite'), m('gemini-2.5-flash-lite'), m('gemini-2.5-pro'), m('gemini-2.5-flash-image'), { name: 'models/gemini-3-flash', supportedGenerationMethods: ['embedContent'] }];
+  assert.equal(pickModel(all), 'gemini-2.5-flash');
+  assert.equal(pickLite(all), 'gemini-2.5-flash-lite');
   assert.equal(pickModel([m('gemini-3-flash'), m('gemini-2.5-flash')]), 'gemini-3-flash');
   assert.equal(pickModel([]), 'gemini-2.5-flash');
+  assert.equal(pickLite([]), 'gemini-2.5-flash-lite');
 });
 
 test('applyReply rewrites cards, keeps originals and rates usefulness', () => {

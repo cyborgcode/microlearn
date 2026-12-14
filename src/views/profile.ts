@@ -98,7 +98,7 @@ function aiSection(): HTMLElement {
     const line = cfg.error
       ? `⚠️ ${cfg.error}`
       : st.running
-        ? `Rewriting cards… ${st.done}/${st.total} chapters`
+        ? `Rewriting cards… ${st.done}/${st.total} chapters${st.lite ? ' · Flash limit reached, using Flash-Lite' : ''}`
         : `Connected · ${cfg.model ?? 'Gemini'} · ${st.total && st.done >= st.total ? 'all cards upgraded' : 'cards upgrade in the background'}`;
     box.append(
       h('p', { class: `small${cfg.error ? ' danger-text' : ''}` }, line),
