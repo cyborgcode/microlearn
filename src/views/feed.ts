@@ -13,7 +13,7 @@ export function emptyLibrary(): HTMLElement {
     'div',
     { class: 'welcome' },
     h('h2', {}, 'Learn from your own books'),
-    h('p', {}, 'Add EPUB, PDF, TXT or Markdown ebooks. Microlearn turns them into bite-sized idea cards you can scroll, save and review.'),
+    h('p', {}, 'Add EPUB, PDF, TXT or Markdown ebooks. Reed turns them into bite-sized idea cards you can scroll, save and review.'),
     h('p', { class: 'note' }, '🔒 Files are processed on this device and never uploaded.'),
     h('button', { class: 'pillbtn solid big', onclick: () => pickAndImport(rerender) }, icon('upload'), ' Add ebooks'),
   );

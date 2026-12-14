@@ -180,7 +180,7 @@ function openSettings(settings: Settings, rerender: () => void): void {
             toast(ok ? 'Storage protected from automatic cleanup' : 'The browser declined. Installing the app helps keep data safe.');
           },
         }, 'Protect storage'),
-        h('button', { class: 'pillbtn', onclick: async () => download(`microlearn-backup-${db.today()}.json`, JSON.stringify(await db.exportBackup()), 'application/json') }, icon('download'), ' Backup'),
+        h('button', { class: 'pillbtn', onclick: async () => download(`reed-backup-${db.today()}.json`, JSON.stringify(await db.exportBackup()), 'application/json') }, icon('download'), ' Backup'),
         h('button', { class: 'pillbtn', onclick: restore }, icon('upload'), ' Restore'),
         h('button', {
           class: 'pillbtn danger',

@@ -278,7 +278,7 @@ export async function exportBackup(): Promise<object> {
 }
 
 export async function importBackup(data: any): Promise<void> {
-  if (data?.app !== 'microlearn') throw new Error('Not a Microlearn backup file');
+  if (data?.app !== 'microlearn') throw new Error('Not a Reed backup file');
   const d = await db();
   const tx = d.transaction(['stashes', 'saves', 'progress', 'activity', 'ideas', 'kv'], 'readwrite');
   const ops: Promise<unknown>[] = [];

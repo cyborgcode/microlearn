@@ -1,4 +1,4 @@
-# Microlearn
+# Reed
 
 Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 **full-screen swipe feed**. It's an installable, offline-first PWA, and your books never leave your device.
