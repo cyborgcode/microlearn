@@ -218,9 +218,23 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
     return ideaReel(p.idea, p);
   };
 
+  /** Shrink a reel's text a little when a long chunk wouldn't fit on screen. */
+  const fit = (el: HTMLElement) => {
+    const body = el.querySelector<HTMLElement>('.reel .slide-body');
+    if (!body) return;
+    const room = el.clientHeight - 74; // keep clear of the top bar
+    let f = 1;
+    el.style.setProperty('--fit', '1');
+    while (body.offsetHeight > room && f > 0.68) {
+      f = Math.round((f - 0.04) * 100) / 100;
+      el.style.setProperty('--fit', String(f));
+    }
+  };
+
   const add = (el: HTMLElement) => {
     els.push(el);
     feed.append(el);
+    fit(el);
     io.observe(el);
   };
   const replace = (i: number, el: HTMLElement) => {
@@ -232,6 +246,7 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
     metas.delete(old);
     old.replaceWith(el);
     els[i] = el;
+    fit(el);
     io.observe(el);
   };
 
@@ -332,6 +347,10 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
     e.preventDefault();
   };
   document.addEventListener('keydown', onKey);
+  const onResize = () => els.forEach(fit);
+  window.addEventListener('resize', onResize);
+  // Measure again once the display font has loaded (the fallback font is wider).
+  document.fonts?.ready.then(onResize);
 
   if (!pool.length) add(endReel());
   else for (let n = 0; n < 3 && !metas.get(els[els.length - 1])?.end; n++) add(makeNext());
@@ -341,6 +360,7 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
     finish(active);
     io.disconnect();
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onVis);
     document.body.classList.remove('reels');
   };
