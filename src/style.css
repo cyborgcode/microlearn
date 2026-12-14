@@ -351,7 +351,7 @@ input[type='range'] { accent-color: var(--accent); width: 140px; }
 }
 
 /* ======================================================================
-   Engagement layer: status chip, XP, golden ideas, quizzes, stories, play
+   Engagement layer: status chip, quizzes, stories
    ====================================================================== */
 
 /* status chip (streak + level ring) */
@@ -368,15 +368,6 @@ input[type='range'] { accent-color: var(--accent); width: 140px; }
 .lvl .f { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 0.5s; }
 .lvl b { font-family: var(--display); font-size: 0.85rem; }
 .top .row { gap: 8px; }
-
-/* golden ideas */
-.icard.golden { box-shadow: 0 0 0 2px var(--gold), 0 10px 34px rgba(242, 193, 78, 0.25); }
-.icard.golden .kicker, .slide.golden .kicker { color: var(--gold); }
-.icard.golden > .art::after, .slide.golden .slide-art::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 236, 170, 0.35) 45%, transparent 60%); background-size: 250% 100%; animation: shine 2.8s ease-in-out infinite;
-}
-@keyframes shine { 0% { background-position: 120% 0; } 60%, 100% { background-position: -120% 0; } }
 
 /* quiz */
 .icard.quiz { border: 1px dashed #6e6a62; }
@@ -501,15 +492,6 @@ body.playing .tabbar { display: none; }
   animation: a-kb 22s ease-in-out infinite alternate; transform-origin: 62% 38%;
 }
 @keyframes a-kb { to { transform: scale(1.09); } }
-
-/* Rare scene chip */
-.rare-chip {
-  position: absolute; z-index: 2; top: 12px; left: 12px; padding: 5px 11px; border-radius: 999px;
-  font: 800 0.7rem var(--body); letter-spacing: 0.07em; text-transform: uppercase; color: #16201c;
-  background: linear-gradient(90deg, #7ff0c0, #b39af0); box-shadow: 0 0 18px rgba(127, 240, 192, 0.45);
-}
-.slide-art .rare-chip, .st-art .rare-chip { top: calc(var(--safe-t) + 92px); left: 20px; }
-.mcard .rare-chip { top: 8px; left: 8px; padding: 3px 8px; font-size: 0.58rem; }
 
 /* Gallery */
 .gallery-sub { margin: -6px 0 12px; font-size: 0.9rem; }

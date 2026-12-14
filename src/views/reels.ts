@@ -12,7 +12,6 @@ import * as db from '../db';
 import { art, heartBurst, likeBtn, loadCtx, openReader, quizCard, recordRead, saveBtn, shareBtn, toggleLike, topic } from '../card';
 import { makeQuiz } from '../quiz';
 import { emptyTaste, expectedMs, features, learn, nextInChapter, partOf, pickNext, reward, type Signal, type Taste } from '../reco';
-import { isGolden } from '../rewards';
 import { TOPICS, TOPIC_EMOJI } from '../topics';
 import type { Idea } from '../types';
 import { h, icon, sheet } from '../ui';
@@ -132,14 +131,13 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
   const els: HTMLElement[] = [];
 
   const ideaReel = (idea: Idea, o: { review?: boolean; why?: string; thread?: boolean; again?: boolean }): HTMLElement => {
-    const golden = isGolden(idea.id);
     const part = partOf(idea, visible);
     const next = nextInChapter(idea, visible);
-    const kicker = o.review ? '🔁 Review' : o.thread ? `↪ Part ${part.k} of ${part.n}` : golden ? `✨ Golden idea · ${topic(idea)}` : o.again ? `🔁 Again · ${topic(idea)}` : topic(idea);
+    const kicker = o.review ? '🔁 Review' : o.thread ? `↪ Part ${part.k} of ${part.n}` : o.again ? `🔁 Again · ${topic(idea)}` : topic(idea);
     const sub = o.why ?? (part.n > 1 && !o.thread ? `Part ${part.k} of ${part.n} · ${idea.chapterTitle}` : idea.chapterTitle);
     const el = h(
       'section',
-      { class: `slide reel${golden ? ' golden' : ''}`, 'data-id': idea.id, style: `--dur:${expectedMs(idea)}ms` },
+      { class: 'slide reel', 'data-id': idea.id, style: `--dur:${expectedMs(idea)}ms` },
       art(idea, 'art slide-art'),
       h('div', { class: 'slide-shade' }),
       h('div', { class: 'reel-bar' }, h('i')),

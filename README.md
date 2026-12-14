@@ -11,7 +11,7 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 - **Illustrations:** every card gets a generated poster-style picture (hills, sea, peaks, planets, dunes, columns, forest), seeded by the idea so it never changes. They're made on the device; no image files or downloads.
 - **Pictures that match the idea:** a constellation in each sky shows what the idea is about. There are 14 symbols, such as a lightbulb for insight, an hourglass for time, a target for focus, a heart for relationships and a loop for habits and memory. Pairing a picture with the words helps you remember the idea.
 - **Living pictures:** stars twinkle, clouds drift, the sun breathes and full-screen pictures slowly push in. Motion only runs while a picture is on screen, and it is off when your device asks for reduced motion.
-- **Rare scenes and the Gallery:** about $1$ in $9$ pictures is a rare scene (aurora, comet, rainbow or nebula, lanterns) marked ✦. The first time you find one you get $+25$ XP. Collect all $7 \times 5 = 35$ scenes in **Profile → Gallery**.
+- **Rare scenes and the Gallery:** about $1$ in $9$ pictures is a rare scene (aurora, comet, rainbow or nebula, lanterns). There's no label on the card: you just notice it. The first time you find one it quietly adds $+25$ XP. Collect all $7 \times 5 = 35$ scenes in **Profile → Gallery**.
 - **Today:** one featured idea per day, your goal and streak, reviews due, picks for you, your books, and recently saved ideas.
 - **Reader:** a full-screen page with the picture, a highlighted "Key idea" box, and the surrounding passage from the book, with an option to read the whole chapter.
 - **Explore:** search across all ideas in all books, and browse by topic, quotes, key points or book.
@@ -25,7 +25,7 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 - **Chapters as series:** chunks show *Part k of N*. Chapters start at part 1 where possible. If you stay on a reel, the next part of the chapter is lined up right after it (↪ *Part 2 of 4*, with a "Next: part 2 ↓" hint). When you've seen everything, the feed starts over, skipping what you just saw.
 - **XP and levels (quiet):** tracked in the background with no pop-ups, and shown in Profile. Reading earns 10 XP, a full read 15, a review or right quiz answer 20, a save 5, and hitting your daily goal 50. Level $L$ needs $T(L)=25L(L+1)$ XP in total.
 - **Combos:** reading ideas within 25 s of each other builds a multiplier up to $\times 3$, shown in the status chip.
-- **Golden ideas:** about 1 in 12 cards is golden and earns triple XP.
+- **Golden ideas:** about 1 in 12 ideas quietly gives double XP the first time you read it. It looks like any other card.
 - **Badges and streak freezes:** 14 badges to unlock. Every 7-day streak earns a freeze (hold up to 2), which is used automatically if you miss a day.
 - **Profile:** your level and XP bar, a **Learning Map** radar of ideas read per topic (Today / 7 days / 30 days / All), stats (ideas read, full reads, reviews), streak, and a 14-day chart, freezes and badges. Settings and data tools are behind the gear button.
 - **Private and offline:** everything is stored in IndexedDB, and fonts are bundled. There's JSON backup and restore, and the app works with no connection after the first visit.

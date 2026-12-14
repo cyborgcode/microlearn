@@ -49,7 +49,7 @@ export function observeLive(el: Element): void {
 export const sceneOf = (idea: Idea) => sceneInfo(idea.id, topic(idea), idea.text, idea.title);
 
 /**
- * The idea's picture. `small` leaves out the motif and rare chip (story rings).
+ * The idea's picture. `small` leaves out the motif (story rings).
  * Tall pictures (Play, Stories, the Today hero) crop the sky's edges, so their
  * motif is drawn as a separate centred layer instead.
  */
@@ -62,7 +62,6 @@ export function art(idea: Idea, cls = 'art', opts: { small?: boolean; tall?: boo
     html: illustration(idea.id, topic(idea), { text: idea.text, title: idea.title, motif: !small && !tall }) + (tall ? motifOverlay(idea.id, info.motif) : ''),
     title: small ? undefined : info.name,
   });
-  if (info.rare && !small) el.append(h('span', { class: 'rare-chip' }, '✦ Rare scene'));
   if (!small) observeLive(el);
   return el;
 }
@@ -139,13 +138,12 @@ export function ideaCard(idea: Idea, ctx: Ctx, opts: CardOpts = {}): HTMLElement
   const body = h(
     'div',
     { class: 'icard-body' },
-    h('div', { class: 'kicker' }, opts.review ? '🔁 Review' : isGolden(idea.id) ? `✨ Golden idea · ${topic(idea)}` : topic(idea)),
+    h('div', { class: 'kicker' }, opts.review ? '🔁 Review' : topic(idea)),
     title,
     text,
     h('p', { class: 'src' }, icon('book'), h('span', {}, `${book?.title ?? 'My idea'}${idea.chapterTitle && !idea.custom ? ` · ${idea.chapterTitle}` : ''}`)),
   );
-  const golden = isGolden(idea.id);
-  const card = h('article', { class: `icard${opts.review ? ' review' : ''}${golden ? ' golden' : ''}`, 'data-id': idea.id }, pic, body);
+  const card = h('article', { class: `icard${opts.review ? ' review' : ''}`, 'data-id': idea.id }, pic, body);
 
   const actions = h(
     'div',
