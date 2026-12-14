@@ -308,7 +308,7 @@ export interface DrawOpts {
   /** Force a scene and rare layer (for the gallery). */
   scene?: Scene;
   rare?: Rare | null;
-  /** Leave out the motif (small avatars). */
+  /** Draw the constellation motif in the sky (off by default: plain scenes read better behind text). */
   motif?: boolean;
 }
 
@@ -337,7 +337,7 @@ export function illustration(seed: string, topic: Topic, opts: DrawOpts = {}): s
   const mx = sunX < 200 ? 230 + r2() * (150 - 40 * k) : 20 + r2() * (150 - 40 * k);
   const my = 14 + r2() * 20;
   const rareLayer = rare ? rareSvg(rare, scene, r2, id, sun, accent) : '';
-  const motifLayer = opts.motif === false ? '' : motifSvg(info.motif, mx, my, k, r2);
+  const motifLayer = opts.motif ? motifSvg(info.motif, mx, my, k, r2) : '';
   const cloudC = nightRare ? '#7d7f96' : '#fff3df';
 
   switch (scene) {

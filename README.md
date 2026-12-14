@@ -18,7 +18,6 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
   Books added before this change are re-extracted once from their stored chapters. Ids stay the same, so likes, reviews and saves carry over.
 - **Topics:** each idea is tagged locally as Mind, Learning, Productivity, Health, Science, History, Money or Relationships.
 - **Illustrations:** every card gets a generated poster-style picture (hills, sea, peaks, planets, dunes, columns, forest), seeded by the idea so it never changes. They're made on the device; no image files or downloads.
-- **Pictures that match the idea:** a constellation in each sky shows what the idea is about. There are 14 symbols, such as a lightbulb for insight, an hourglass for time, a target for focus, a heart for relationships and a loop for habits and memory. Pairing a picture with the words helps you remember the idea.
 - **Living pictures:** stars twinkle, clouds drift, the sun breathes and full-screen pictures slowly push in. Motion only runs while a picture is on screen, and it is off when your device asks for reduced motion.
 - **Rare scenes and the Gallery:** about $1$ in $9$ pictures is a rare scene (aurora, comet, rainbow or nebula, lanterns). There's no label on the card: you just notice it. The first time you find one it quietly adds $+25$ XP. Collect all $7 \times 5 = 35$ scenes in **Profile → Gallery**.
 - **Today:** one featured idea per day, your goal and streak, reviews due, picks for you, your books, and recently saved ideas.
@@ -72,7 +71,7 @@ Routing uses `#/…` URLs, so no rewrite rules are needed. On a phone, open the 
 | `src/feed.ts` | Review queue ordering, streaks (pure, unit tested) |
 | `src/reco.ts` | Reed recommender: rewards, taste learning, ranking, chapter threads (pure, unit tested) |
 | `src/db.ts` | IndexedDB storage, review scheduling, backup |
-| `src/topics.ts`, `src/art.ts` | Topic tagging; generated illustrations, idea motifs, rare scenes (pure, unit tested) |
+| `src/topics.ts`, `src/art.ts` | Topic tagging; generated illustrations, rare scenes (pure, unit tested) |
 | `src/card.ts` | Idea card, mini card and full-screen reader |
 | `src/rewards.ts`, `src/levels.ts` | XP, levels, combos, golden ideas, badges, streak freezes |
 | `src/quiz.ts` | *Fill the gap* quiz builder (pure, unit tested) |

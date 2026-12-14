@@ -1,5 +1,5 @@
 import * as db from './db';
-import { illustration, motifOverlay, sceneInfo } from './art';
+import { illustration, sceneInfo } from './art';
 import { openMoreSheet, openSaveSheet, shareIdea } from './actions';
 import { paragraphsOf } from './extract';
 import { topicOf, type Topic } from './topics';
@@ -63,18 +63,13 @@ export function observeLive(el: Element): void {
 
 export const sceneOf = (idea: Idea) => sceneInfo(idea.id, topic(idea), idea.text, idea.title);
 
-/**
- * The idea's picture. `small` leaves out the motif (story rings).
- * Tall pictures (Play, Stories, the Today hero) crop the sky's edges, so their
- * motif is drawn as a separate centred layer instead.
- */
+/** The idea's picture: a plain generated scene, no shapes over it. `small` is for story rings. */
 export function art(idea: Idea, cls = 'art', opts: { small?: boolean; tall?: boolean } = {}): HTMLElement {
   const info = sceneOf(idea);
   const small = !!opts.small;
-  const tall = !small && (opts.tall || /slide-art|st-art/.test(cls));
   const el = h('div', {
     class: cls,
-    html: illustration(idea.id, topic(idea), { text: idea.text, title: idea.title, motif: !small && !tall }) + (tall ? motifOverlay(idea.id, info.motif) : ''),
+    html: illustration(idea.id, topic(idea), { text: idea.text, title: idea.title }),
     title: small ? undefined : info.name,
   });
   if (!small) observeLive(el);

@@ -26,6 +26,6 @@ test('illustration draws the forced scene and stays the same for a seed', () => 
   const a = illustration('x', 'Health', { scene: 'peaks', rare: 'aurora' });
   assert.equal(a, illustration('x', 'Health', { scene: 'peaks', rare: 'aurora' }));
   assert.match(a, /class="a-au"/);
-  assert.match(illustration('x', 'Health', { text: 'focus on the goal' }), /class="a-mo"/);
-  assert.doesNotMatch(illustration('x', 'Health', { motif: false }), /class="a-mo"/);
+  assert.match(illustration('x', 'Health', { text: 'focus on the goal', motif: true }), /class="a-mo"/);
+  assert.doesNotMatch(illustration('x', 'Health', { text: 'focus on the goal' }), /class="a-mo"/, 'no shapes on pictures by default');
 });
