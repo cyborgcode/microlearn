@@ -7,6 +7,14 @@ Deepstash-style **idea cards from your own ebooks**, shown in an Upscroll-style
 
 - **Bring your own books:** EPUB, PDF (with selectable text), TXT and Markdown. Import with the file picker, drag and drop, or by opening a file with the installed app.
 - **Automatic idea extraction, all on device:** each chapter is scored with TF-IDF keyword weights plus heuristics. You get 💡 ideas (1–4 sentence passages with a headline), ❝ attributed quotes, and ☰ key-point lists. Front and back matter is skipped.
+- **Cards that make sense on their own:** passages that tell a story (past-tense narration, dialogue, names) score down and general claims, definitions, causes and advice score up. The storytelling score of a passage with $s$ sentences is
+  $$n = \frac{0.9\,\max(0,\; p - 0.6\,g)}{s} + 0.25\min\!\left(\tfrac{f}{s}, 2\right) + 0.15\min\!\left(\tfrac{c}{s}, 3\right) + 0.35\,[\text{dialogue}]$$
+  where $p$ counts past-tense narration words, $g$ general-statement verbs, $f$ first-person words and $c$ mid-sentence capitalised names. Each card also carries:
+  - **Context:** when a card starts mid-thought ("This is why…"), the sentence that set it up.
+  - **→ Try this / 💡 Why it matters:** the nearby sentence (same paragraph or the next three) that gives advice or a reason, chosen by how many of the card's key concepts it shares.
+  - **📖 In a nutshell:** a chapter with several cards opens with a summary card: its three most central claims in reading order, plus its key concepts as chips.
+  
+  Books added before this change are re-extracted once from their stored chapters. Ids stay the same, so likes, reviews and saves carry over.
 - **Topics:** each idea is tagged locally as Mind, Learning, Productivity, Health, Science, History, Money or Relationships.
 - **Illustrations:** every card gets a generated poster-style picture (hills, sea, peaks, planets, dunes, columns, forest), seeded by the idea so it never changes. They're made on the device; no image files or downloads.
 - **Pictures that match the idea:** a constellation in each sky shows what the idea is about. There are 14 symbols, such as a lightbulb for insight, an hourglass for time, a target for focus, a heart for relationships and a loop for habits and memory. Pairing a picture with the words helps you remember the idea.

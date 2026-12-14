@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extractIdeas, splitSentences, tokenize } from '../src/extract.ts';
+import { cleanChapterTitle, extractIdeas, narrativeness, splitSentences, takeawayKind, tokenize } from '../src/extract.ts';
 
 const para = (s: string) => s;
 const chapter1 = [
@@ -42,4 +42,59 @@ test('extractIdeas finds ideas, lists and quotes; skips front matter', () => {
   // near-duplicate paragraphs in chapter 2 collapse to one card
   assert.equal(ideas.filter((i) => i.chapterIndex === 2).length, 1);
   console.log(ideas.map((i) => `[${i.kind}] ${i.title} :: ${i.text.slice(0, 70)}`).join('\n'));
+});
+
+const agency = "In the spring of 2009, Maria Lopez walked into her manager's office with a resignation letter in her pocket. She had worked at the bank for eleven years. Her manager, a tall man named Peter, looked up and smiled. \"Sit down,\" he said. She sat. She remembered later that the room smelled of coffee and old paper.\n\nWhat Maria did not know was that her frustration had a name. Researchers call it learned helplessness, and it is one of the most common reasons capable people stop trying. Learned helplessness is the belief that your actions do not change outcomes. It forms when effort is repeatedly ignored, and once it forms, people stop noticing the moments when effort would work.\n\nThis is why motivation advice so often fails. Telling a helpless person to try harder misses the point, because the problem is not effort but the expectation that effort is pointless. The fix is to rebuild the link between action and result, one small win at a time.\n\nStart with a task so small that success is almost guaranteed. Write down the result the moment it happens. After a week, read the list back to yourself and notice how many outcomes you actually controlled.\n\nPeter, it turned out, had seen this before. He asked Maria to stay for one more month and to keep a log of every decision she made. She agreed, mostly out of politeness. By the end of the month she had torn up the letter.\n\nThe deeper lesson is that agency is a skill, not a personality trait. Like any skill, it grows with deliberate practice and fades with neglect. People who feel in control are not luckier; they have simply collected more evidence that their actions matter.\n\nSmall wins compound because each one updates your expectations. When you expect effort to pay off, you try more things, and trying more things produces more wins. The cycle that created helplessness can run in reverse.\n\nAsk yourself each evening which result today happened because of something you chose. If you cannot name one, choose something tomorrow that you can finish before lunch.";
+
+test('narrativeness tells stories from claims', () => {
+  assert.ok(narrativeness('She sat down. Her manager, a tall man named Peter, looked up and smiled. "Sit down," he said.') > 0.6);
+  assert.ok(narrativeness('Learned helplessness is the belief that your actions do not change outcomes.') < 0.2);
+});
+
+test('takeawayKind spots advice and reasons', () => {
+  assert.equal(takeawayKind('Start with a task so small that success is almost guaranteed.'), 'try');
+  assert.equal(takeawayKind('Ask yourself which result today happened because of you.'), 'try');
+  assert.equal(takeawayKind('Small wins compound because each one updates your expectations.'), 'why');
+  assert.equal(takeawayKind('The room smelled of coffee.'), null);
+});
+
+test('cards skip the story, carry a takeaway, and the chapter opens with a summary', () => {
+  const chapters = [
+    { title: 'CHAPTER IV. THE HABIT OF AGENCY.', text: agency },
+    { title: 'Other', text: agency.replace(/Maria/g, 'Ana').replace(/Peter/g, 'Paul') },
+  ];
+  const ideas = extractIdeas(chapters, { density: 'more' }).filter((d) => d.chapterIndex === 0);
+  const cards = ideas.filter((d) => d.kind === 'idea');
+  assert.ok(cards.length >= 2);
+  // Paragraphs 0 and 4 are narration (names, dialogue, past tense): never a card.
+  assert.ok(cards.every((d) => d.paragraph !== 0 && d.paragraph !== 4), JSON.stringify(cards.map((c) => c.paragraph)));
+  assert.ok(cards.some((d) => d.takeaway && d.takeawayKind === 'try'), 'a card links to the advice next to it');
+  for (const d of cards) if (d.takeaway) assert.ok(!d.text.includes(d.takeaway));
+  const sum = ideas.find((d) => d.kind === 'summary');
+  assert.ok(sum, 'summary card');
+  assert.equal(sum.paragraph, -1);
+  assert.equal(sum.title, 'The Habit of Agency');
+  assert.equal(sum.text.split('\n').length, 3);
+  assert.ok(sum.concepts && sum.concepts.length >= 2);
+  assert.equal(ideas[0], sum, 'the summary comes first');
+});
+
+test('a card that opens mid-thought carries the sentence before it', () => {
+  const text = [
+    'Most students treat memory as a storage problem, as if the whole goal were to cram more facts into the head before the exam begins.',
+    'This is the mistake that costs students years of effort, because memory is a retrieval problem and practising retrieval is what makes knowledge last for good.',
+    'Spacing your practice over several days makes memory last much longer than cramming does, because forgetting a little between sessions makes each retrieval stronger.',
+    'Testing yourself is the simplest form of retrieval practice. Close the book, write down what you remember, and only then check what you missed.',
+    'Sleep consolidates what you practised during the day, so a short review before bed is worth more than an extra hour of rereading in the afternoon.',
+  ].join('\n\n');
+  const ideas = extractIdeas([{ title: 'Memory', text }, { title: 'B', text: 'Rivers and mountains shape the weather of every valley. '.repeat(30) }], { density: 'more' });
+  const card = ideas.find((d) => d.chapterIndex === 0 && d.paragraph === 1);
+  assert.ok(card, JSON.stringify(ideas.map((d) => [d.paragraph, d.title])));
+  assert.match(card.context ?? '', /storage problem/);
+});
+
+test('cleanChapterTitle tidies numbered, shouting titles', () => {
+  assert.equal(cleanChapterTitle('CHAPTER III. IS OPPORTUNITY MONOPOLIZED?'), 'Is Opportunity Monopolized?');
+  assert.equal(cleanChapterTitle('Chapter 2: The Power of Habit'), 'The Power of Habit');
+  assert.equal(cleanChapterTitle('3. Getting Started'), 'Getting Started');
 });

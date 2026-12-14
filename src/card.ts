@@ -33,7 +33,20 @@ export async function recordRead(idea: Idea, ctx: Ctx): Promise<void> {
 
 export const topic = (i: Idea): Topic => (i.topic as Topic) ?? topicOf(`${i.title} ${i.text}`);
 
-const KIND_BOX: Record<string, string> = { idea: 'Key idea', quote: 'Quote', list: 'Key points' };
+const KIND_BOX: Record<string, string> = { idea: 'Key idea', quote: 'Quote', list: 'Key points', summary: 'In a nutshell' };
+
+/** The setup sentence and the "Try this" / "Why it matters" line that frame a card. */
+export function ideaContext(idea: Idea): HTMLElement | null {
+  return idea.context ? h('p', { class: 'idea-ctx' }, idea.context) : null;
+}
+export function ideaTakeaway(idea: Idea): HTMLElement | null {
+  if (!idea.takeaway) return null;
+  const tryIt = idea.takeawayKind === 'try';
+  return h('div', { class: `idea-take ${tryIt ? 'try' : 'why'}` }, h('b', {}, tryIt ? '→ Try this' : '💡 Why it matters'), h('span', {}, idea.takeaway));
+}
+export function ideaConcepts(idea: Idea): HTMLElement | null {
+  return idea.concepts?.length ? h('div', { class: 'idea-chips' }, ...idea.concepts.map((c) => h('span', {}, c))) : null;
+}
 
 /** Run the picture's motion only while it is on screen, so off-screen cards cost nothing. */
 let liveObserver: IntersectionObserver | null = null;
@@ -140,7 +153,9 @@ export function ideaCard(idea: Idea, ctx: Ctx, opts: CardOpts = {}): HTMLElement
     { class: 'icard-body' },
     h('div', { class: 'kicker' }, opts.review ? '🔁 Review' : topic(idea)),
     title,
+    ideaContext(idea),
     text,
+    ideaTakeaway(idea),
     h('p', { class: 'src' }, icon('book'), h('span', {}, `${book?.title ?? 'My idea'}${idea.chapterTitle && !idea.custom ? ` · ${idea.chapterTitle}` : ''}`)),
   );
   const card = h('article', { class: `icard${opts.review ? ' review' : ''}`, 'data-id': idea.id }, pic, body);
@@ -276,7 +291,7 @@ export async function openReader(idea: Idea, ctx: Ctx): Promise<void> {
       h('div', { class: 'grip' }),
       h('div', { class: 'kicker' }, topic(idea)),
       h('h1', {}, idea.title),
-      h('div', { class: 'keybox' }, h('span', { class: 'tag' }, KIND_BOX[idea.kind] ?? 'Key idea'), h('p', { class: `kind-${idea.kind}` }, idea.text)),
+      h('div', { class: 'keybox' }, h('span', { class: 'tag' }, KIND_BOX[idea.kind] ?? 'Key idea'), ideaConcepts(idea), ideaContext(idea), h('p', { class: `kind-${idea.kind}` }, idea.text), ideaTakeaway(idea)),
       chapter ? h('div', { class: 'from' }, `From ${book?.title ?? ''}${book?.author ? ` by ${book.author}` : ''} · ${chapter.title}`) : null,
       passage,
     ),

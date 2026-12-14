@@ -9,8 +9,9 @@
  * When everything has been shown it starts over with the ones you liked most.
  */
 import * as db from '../db';
-import { art, heartBurst, likeBtn, loadCtx, openReader, quizCard, recordRead, saveBtn, shareBtn, toggleLike, topic } from '../card';
+import { art, ideaConcepts, ideaContext, ideaTakeaway, heartBurst, likeBtn, loadCtx, openReader, quizCard, recordRead, saveBtn, shareBtn, toggleLike, topic } from '../card';
 import { makeQuiz } from '../quiz';
+import { cleanChapterTitle } from '../extract';
 import { emptyTaste, expectedMs, features, learn, nextInChapter, partOf, pickNext, reward, type Signal, type Taste } from '../reco';
 import { TOPICS, TOPIC_EMOJI } from '../topics';
 import type { Idea } from '../types';
@@ -122,6 +123,12 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
       cands = pool.filter((i) => !shown.has(i.id));
       again = true;
     }
+    // Chapter summaries are a change of pace, not the whole feed: at most one every few reels.
+    const queued = els.slice(-3).map((e) => metas.get(e)?.idea);
+    if ([...history.slice(-4), ...queued].some((i) => i?.kind === 'summary')) {
+      const rest = cands.filter((i) => i.kind !== 'summary');
+      if (rest.length) cands = rest;
+    }
     const p = pickNext(cands, { taste, progress: ctx.progress, history, topicOf: topic, bookTitle, series });
     return p ? { idea: p.idea, review: p.review, why: p.why, again: again || round > 0 } : null;
   };
@@ -133,8 +140,20 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
   const ideaReel = (idea: Idea, o: { review?: boolean; why?: string; thread?: boolean; again?: boolean }): HTMLElement => {
     const part = partOf(idea, visible);
     const next = nextInChapter(idea, visible);
-    const kicker = o.review ? '🔁 Review' : o.thread ? `↪ Part ${part.k} of ${part.n}` : o.again ? `🔁 Again · ${topic(idea)}` : topic(idea);
-    const sub = o.why ?? (part.n > 1 && !o.thread ? `Part ${part.k} of ${part.n} · ${idea.chapterTitle}` : idea.chapterTitle);
+    const summary = idea.kind === 'summary';
+    const chapterName = cleanChapterTitle(idea.chapterTitle) || idea.chapterTitle;
+    const kicker = summary
+      ? '📖 In a nutshell'
+      : o.review
+        ? '🔁 Review'
+        : o.thread
+          ? `↪ Part ${part.k} of ${part.n}`
+          : o.again
+            ? `🔁 Again · ${topic(idea)}`
+            : topic(idea);
+    const sub = summary
+      ? `${bookTitle(idea.bookId)} · ${part.n} part${part.n === 1 ? '' : 's'}`
+      : (o.why ?? (part.n > 1 && !o.thread ? `Part ${part.k} of ${part.n} · ${chapterName}` : chapterName));
     const el = h(
       'section',
       { class: 'slide reel', 'data-id': idea.id, style: `--dur:${expectedMs(idea)}ms` },
@@ -147,9 +166,12 @@ export async function renderReels(root: HTMLElement, params: URLSearchParams): P
         h('div', { class: 'kicker' }, kicker),
         sub ? h('div', { class: `reel-sub${o.why ? ' why' : ''}` }, sub) : null,
         h('h2', { class: 'slide-title' }, idea.title),
+        ideaConcepts(idea),
+        ideaContext(idea),
         h('p', { class: `slide-text kind-${idea.kind}` }, idea.text),
+        ideaTakeaway(idea),
         h('button', { class: 'slide-src', onclick: () => openReader(idea, ctx) }, icon('book'), h('span', {}, bookTitle(idea.bookId)), h('u', {}, 'Read')),
-        next ? h('div', { class: 'reel-next', 'aria-hidden': 'true' }, `Next: part ${part.k + 1} of ${part.n} ↓`) : null,
+        next ? h('div', { class: 'reel-next', 'aria-hidden': 'true' }, summary ? `Start: part 1 of ${part.n} ↓` : `Next: part ${part.k + 1} of ${part.n} ↓`) : null,
       ),
       h('aside', { class: 'slide-rail' }, likeBtn(idea, ctx), saveBtn(idea, ctx), shareBtn(idea, ctx)),
     );

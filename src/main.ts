@@ -10,6 +10,7 @@ import { renderToday } from './views/today';
 import { renderExplore } from './views/explore';
 import { renderReels } from './views/reels';
 import { maintainStreak } from './rewards';
+import { upgradeLibrary } from './importer';
 import { closeReader } from './card';
 import { importMany, renderBook, renderLibrary } from './views/library';
 import { renderStash, renderStashes } from './views/stashes';
@@ -23,7 +24,7 @@ const tabbar = h(
   'nav',
   { class: 'tabbar', 'aria-label': 'Main' },
   tab('#/today', 'home', 'Today'),
-  tab('#/reed', 'reels', 'Reed'),
+  tab('#/reed', 'bulb', 'Reed'),
   tab('#/explore', 'compass', 'Explore'),
   tab('#/library', 'shelf', 'Library'),
   tab('#/profile', 'profile', 'Profile'),
@@ -84,7 +85,11 @@ async function route(): Promise<void> {
 }
 
 window.addEventListener('hashchange', route);
-maintainStreak().finally(route);
+// Books added with an older extractor get the new cards (context, takeaways, chapter summaries) once.
+upgradeLibrary()
+  .catch((e) => console.warn('upgrade', e))
+  .then(() => maintainStreak())
+  .finally(route);
 
 // Opening .epub/.pdf files with the installed app (File Handling API).
 const lq = (window as any).launchQueue;

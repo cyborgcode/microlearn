@@ -44,8 +44,8 @@ const WPM = 230;
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 /** Time a reel needs: reading speed plus a moment to take in the picture. */
-export function expectedMs(idea: Pick<Idea, 'title' | 'text'>): number {
-  const ms = ((words(idea.title) + words(idea.text)) / WPM) * 60_000 + 1200;
+export function expectedMs(idea: Pick<Idea, 'title' | 'text'> & Partial<Pick<Idea, 'context' | 'takeaway'>>): number {
+  const ms = ((words(idea.title) + words(idea.text) + words(idea.context ?? '') + words(idea.takeaway ?? '')) / WPM) * 60_000 + 1200;
   return Math.round(Math.min(45_000, Math.max(3000, ms)));
 }
 
@@ -113,9 +113,9 @@ export function nextInChapter(idea: Idea, all: Idea[]): Idea | null {
   return best;
 }
 
-/** Where a chunk sits in its chapter: part k of N. */
+/** Where a chunk sits in its chapter: part k of N (the "In a nutshell" summary is part 0). */
 export function partOf(idea: Idea, all: Idea[]): { k: number; n: number } {
-  const parts = all.filter((i) => !i.hidden && i.bookId === idea.bookId && i.chapterIndex === idea.chapterIndex).sort((a, b) => a.paragraph - b.paragraph);
+  const parts = all.filter((i) => !i.hidden && i.kind !== 'summary' && i.bookId === idea.bookId && i.chapterIndex === idea.chapterIndex).sort((a, b) => a.paragraph - b.paragraph);
   return { k: parts.findIndex((i) => i.id === idea.id) + 1, n: parts.length };
 }
 

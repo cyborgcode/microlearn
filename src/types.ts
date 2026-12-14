@@ -25,6 +25,8 @@ export interface Book {
   chapterCount: number;
   wordCount: number;
   ideaCount: number;
+  /** Version of the extractor that made this book's cards (missing = 1). */
+  extractVersion?: number;
 }
 
 export interface ChapterRec {
@@ -35,7 +37,8 @@ export interface ChapterRec {
   text: string;
 }
 
-export type IdeaKind = 'idea' | 'quote' | 'list';
+/** 'summary' is a chapter's "In a nutshell" card that opens its series. */
+export type IdeaKind = 'idea' | 'quote' | 'list' | 'summary';
 
 /** What the extractor returns before ids are assigned. */
 export interface IdeaDraft {
@@ -45,6 +48,13 @@ export interface IdeaDraft {
   text: string;
   kind: IdeaKind;
   score: number; // 0..1, higher = stronger
+  /** The sentence that leads into the idea, when it starts mid-thought ("This is why…"). */
+  context?: string;
+  /** The most relevant advice or reason near the idea, and which of the two it is. */
+  takeaway?: string;
+  takeawayKind?: 'try' | 'why';
+  /** The chapter's key concepts (on summary cards). */
+  concepts?: string[];
 }
 
 export interface Idea extends IdeaDraft {

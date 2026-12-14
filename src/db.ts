@@ -101,6 +101,21 @@ export async function deleteIdea(id: string): Promise<void> {
   ]);
 }
 
+/** Swap a book's cards for a fresh extraction in one transaction. */
+export async function replaceBookIdeas(book: Book, put: Idea[], remove: string[]): Promise<void> {
+  const d = await db();
+  const tx = d.transaction(['books', 'ideas', 'progress'], 'readwrite');
+  await Promise.all([
+    tx.objectStore('books').put(book),
+    ...put.map((i) => tx.objectStore('ideas').put(i)),
+    ...remove.flatMap((id) => [tx.objectStore('ideas').delete(id), tx.objectStore('progress').delete(id)]),
+    tx.done,
+  ]);
+}
+
+export const chaptersOfBook = async (bookId: string): Promise<ChapterRec[]> =>
+  (await (await db()).getAllFromIndex('chapters', 'byBook', bookId)).sort((a, b) => a.index - b.index);
+
 /* ---------- progress / spaced review ---------- */
 
 export async function allProgress(): Promise<Map<string, Progress>> {

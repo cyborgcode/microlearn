@@ -32,7 +32,7 @@ export interface Quiz {
 }
 
 export function makeQuiz(idea: Idea, pool: Idea[], rnd: () => number = Math.random): Quiz | null {
-  if (idea.kind === 'list') return null;
+  if (idea.kind === 'list' || idea.kind === 'summary') return null;
   const answer = clozeWord(idea);
   if (!answer) return null;
   // Show only the sentence that contains the answer, to keep it short.

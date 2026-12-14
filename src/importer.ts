@@ -1,7 +1,54 @@
-import { addBook, getBook, getSettings } from './db';
+import { addBook, allSaves, chaptersOfBook, getBook, getSettings, ideasOfBook, listBooks, replaceBookIdeas } from './db';
 import { countWords, extractIdeas } from './extract';
 import { bookBias, topicOf } from './topics';
-import type { Book, ChapterRec, Format, Idea, ParsedBook } from './types';
+import type { Book, Chapter, ChapterRec, Format, Idea, IdeaDraft, ParsedBook } from './types';
+
+/** Bump when the extractor changes enough that existing books should get new cards. */
+export const EXTRACT_VERSION = 2;
+
+function ideasFrom(drafts: IdeaDraft[], bookId: string, chapters: Chapter[]): Idea[] {
+  const bias = bookBias(chapters.map((c) => c.text));
+  return drafts.map((d, order) => ({
+    topic: topicOf(`${d.title} ${d.text} ${chapters[d.chapterIndex]?.title ?? ''}`, bias),
+    ...d,
+    id: `${bookId}-${d.chapterIndex}-${d.paragraph}`,
+    bookId,
+    chapterTitle: chapters[d.chapterIndex]?.title ?? '',
+    order,
+  }));
+}
+
+/**
+ * Re-extract books imported with an older extractor, from their stored chapters.
+ * Ids are stable (book-chapter-paragraph), so likes, reviews and saves carry over;
+ * your own cards and hidden flags are kept, and a saved card is never dropped.
+ */
+export async function upgradeLibrary(): Promise<number> {
+  const books = (await listBooks()).filter((b) => (b.extractVersion ?? 1) < EXTRACT_VERSION);
+  if (!books.length) return 0;
+  const settings = await getSettings();
+  const saved = new Set((await allSaves()).map((s) => s.ideaId));
+  let n = 0;
+  for (const book of books) {
+    const chapters = await chaptersOfBook(book.id);
+    if (!chapters.length) continue;
+    const drafts = extractIdeas(chapters, { density: settings.ideasPerChapter });
+    if (!drafts.length) {
+      await replaceBookIdeas({ ...book, extractVersion: EXTRACT_VERSION }, [], []);
+      continue;
+    }
+    const old = await ideasOfBook(book.id);
+    const oldById = new Map(old.map((i) => [i.id, i]));
+    const fresh = ideasFrom(drafts, book.id, chapters).map((i) => (oldById.get(i.id)?.hidden ? { ...i, hidden: true } : i));
+    const freshIds = new Set(fresh.map((i) => i.id));
+    const remove = old.filter((i) => !i.custom && !freshIds.has(i.id) && !saved.has(i.id)).map((i) => i.id);
+    const kept = old.filter((i) => !freshIds.has(i.id) && !remove.includes(i.id)).length;
+    await replaceBookIdeas({ ...book, ideaCount: fresh.length + kept, extractVersion: EXTRACT_VERSION }, fresh, remove);
+    n++;
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  return n;
+}
 
 export const ACCEPT = '.epub,.pdf,.txt,.md,.markdown,application/epub+zip,application/pdf,text/plain,text/markdown';
 
@@ -77,17 +124,10 @@ export async function importFile(file: File, step: ImportStep = () => {}): Promi
     chapterCount: parsed.chapters.length,
     wordCount,
     ideaCount: drafts.length,
+    extractVersion: EXTRACT_VERSION,
   };
   const chapters: ChapterRec[] = parsed.chapters.map((c, index) => ({ id: `${id}:${index}`, bookId: id, index, title: c.title, text: c.text }));
-  const bias = bookBias(parsed.chapters.map((c) => c.text));
-  const ideas: Idea[] = drafts.map((d, order) => ({
-    topic: topicOf(`${d.title} ${d.text} ${parsed.chapters[d.chapterIndex]?.title ?? ''}`, bias),
-    ...d,
-    id: `${id}-${d.chapterIndex}-${d.paragraph}`,
-    bookId: id,
-    chapterTitle: parsed.chapters[d.chapterIndex]?.title ?? '',
-    order,
-  }));
+  const ideas = ideasFrom(drafts, id, parsed.chapters);
   await addBook(book, chapters, ideas);
   step('Done', 1);
   return book;
